@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; img-src 'self' data: blob:; frame-src 'self' blob: data:; connect-src 'none'; object-src 'none'">
+<title>GSD</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%232f5bea'/%3E%3Cpath d='M12 4.5H6.5v7H10V9H8.5V7.5h3.5v5.5H5V3h7z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app" class="booting">
+  <aside id="sidebar" aria-label="Navigation">
+    <div class="sb-head">
+      <div class="brand"><span class="brand-mark">G</span><span class="brand-name">GSD</span></div>
+      <button class="icon-btn sb-close" data-act="close-sidebar" title="Close menu" data-icon="close"></button>
+    </div>
+    <div class="sb-ws">
+      <select id="ws-select" title="Workspace" aria-label="Workspace"></select>
+    </div>
+    <nav id="nav"></nav>
+    <div class="sb-section-title">Pinned</div>
+    <div id="pinned"></div>
+    <div class="sb-data" role="group" aria-label="Data">
+      <button data-act="save-all" title="Save all data to a file"><span class="ico" data-icon="save"></span><span>Save all</span></button>
+      <button data-act="load-saved" title="Load saved data from a file"><span class="ico" data-icon="upload"></span><span>Load saved</span></button>
+      <button data-act="clear-sample" title="Clear sample data"><span class="ico" data-icon="eraser"></span><span>Clear sample</span></button>
+    </div>
+    <div class="sb-foot">
+      <a href="#/settings" class="nav-item" data-app="settings"><span class="ico" data-icon="settings"></span><span>Settings</span></a>
+    </div>
+  </aside>
+  <div id="scrim" data-act="close-sidebar"></div>
+  <div id="main">
+    <header id="topbar">
+      <button class="icon-btn tb-menu" data-act="open-sidebar" title="Menu" data-icon="menu"></button>
+      <div id="tb-title"></div>
+      <div class="tb-search">
+        <span class="ico" data-icon="search"></span>
+        <input id="global-search" type="search" placeholder="Search everything" autocomplete="off" aria-label="Search everything">
+        <kbd class="tb-kbd">Ctrl K</kbd>
+      </div>
+      <div class="tb-actions">
+        <button class="icon-btn tb-search-btn" data-act="palette" title="Search (Ctrl+K)" data-icon="search"></button>
+        <button class="icon-btn" data-act="undo" id="btn-undo" title="Undo (Ctrl+Z)" data-icon="undo"></button>
+        <button class="icon-btn" data-act="redo" id="btn-redo" title="Redo (Ctrl+Shift+Z)" data-icon="redo"></button>
+        <span id="save-status" title="Autosave status"></span>
+        <button class="icon-btn" data-act="theme" title="Toggle theme" data-icon="contrast"></button>
+        <button class="btn primary tb-new" data-act="new" title="New (Alt+N)"><span class="ico" data-icon="plus"></span><span class="lbl">New</span></button>
+      </div>
+    </header>
+    <main id="view" tabindex="-1"></main>
+  </div>
+</div>
+<div id="overlay-root"></div>
+<div id="toasts" aria-live="polite"></div>
+<noscript><p style="padding:20px;font-family:sans-serif">GSD requires JavaScript.</p></noscript>
+
+<script src="js/core/util.js"></script>
+<script src="js/core/icons.js"></script>
+<script src="js/core/markdown.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/core/prefs.js"></script>
+<script src="js/core/ui.js"></script>
+<script src="js/core/shell.js"></script>
+<script src="js/core/formula.js"></script>
+<script src="js/core/export.js"></script>
+<script src="js/core/engine.js"></script>
+<script src="js/apps/dashboard.js"></script>
+<script src="js/apps/docs.js"></script>
+<script src="js/apps/sheets.js"></script>
+<script src="js/apps/slides.js"></script>
+<script src="js/apps/calendar.js"></script>
+<script src="js/apps/tasks.js"></script>
+<script src="js/apps/notes.js"></script>
+<script src="js/apps/projects.js"></script>
+<script src="js/apps/calculator.js"></script>
+<script src="js/apps/contacts.js"></script>
+<script src="js/apps/bookmarks.js"></script>
+<script src="js/apps/files.js"></script>
+<script src="js/apps/tools.js"></script>
+<script src="js/apps/suite-work.js"></script>
+<script src="js/apps/suite-knowledge.js"></script>
+<script src="js/apps/suite-money.js"></script>
+<script src="js/apps/suite-life.js"></script>
+<script src="js/apps/suite-business.js"></script>
+<script src="js/apps/suite-more.js"></script>
+<script src="js/apps/upgrades-rec.js"></script>
+<script src="js/apps/launcher.js"></script>
+<script src="js/apps/search.js"></script>
+<script src="js/apps/settings.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

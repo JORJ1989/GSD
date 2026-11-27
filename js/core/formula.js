@@ -1,0 +1,366 @@
+/* Spreadsheet formula engine: tokenizer, parser, evaluator with dependency-safe recursion and cycle detection.
+   Also exposes a safe arithmetic evaluator for the calculator. No eval/Function is used. */
+(function () {
+  'use strict';
+  const F = (K.formula = {});
+
+  F.colName = (c) => { let s = ''; c++; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
+  F.colIndex = (s) => { let n = 0; for (const ch of s.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
+  F.addr = (r, c) => F.colName(c) + (r + 1);
+  F.parseAddr = (a) => { const m = /^\$?([A-Za-z]{1,3})\$?(\d+)$/.exec(a); return m ? { r: +m[2] - 1, c: F.colIndex(m[1]) } : null; };
+
+  class FErr { constructor(code) { this.code = code; } toString() { return this.code; } }
+  F.Err = FErr;
+  const err = (c) => new FErr(c);
+
+  function tokenize(src) {
+    const t = [];
+    let i = 0;
+    while (i < src.length) {
+      const c = src[i];
+      if (/\s/.test(c)) { i++; continue; }
+      if (c === '"') {
+        let s = ''; i++;
+        while (i < src.length) { if (src[i] === '"') { if (src[i + 1] === '"') { s += '"'; i += 2; continue; } break; } s += src[i++]; }
+        if (src[i] !== '"') throw err('#ERROR!');
+        i++; t.push({ t: 'str', v: s }); continue;
+      }
+      const num = /^(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)/.exec(src.slice(i));
+      if (num) { t.push({ t: 'num', v: parseFloat(num[1]) }); i += num[1].length; continue; }
+      const ref = /^(\$?[A-Za-z]{1,3}\$?\d+)(?::(\$?[A-Za-z]{1,3}\$?\d+))?/.exec(src.slice(i));
+      if (ref && !/^[A-Za-z_(]/.test(src.slice(i + ref[0].length))) {
+        t.push(ref[2] ? { t: 'range', a: ref[1], b: ref[2] } : { t: 'ref', v: ref[1] });
+        i += ref[0].length; continue;
+      }
+      const id = /^[A-Za-z_][A-Za-z0-9_.]*/.exec(src.slice(i));
+      if (id) { t.push({ t: 'id', v: id[0].toUpperCase() }); i += id[0].length; continue; }
+      const op2 = src.slice(i, i + 2);
+      if (['<=', '>=', '<>', '!=', '**'].includes(op2)) { t.push({ t: 'op', v: op2 === '!=' ? '<>' : op2 === '**' ? '^' : op2 }); i += 2; continue; }
+      if ('+-*/^&=<>%(),;'.includes(c)) { t.push({ t: c === '(' || c === ')' || c === ',' || c === ';' ? c === ';' ? ',' : c : 'op', v: c }); i++; continue; }
+      if (c === '!' ) { t.push({ t: 'op', v: '!' }); i++; continue; }
+      throw err('#ERROR!');
+    }
+    return t;
+  }
+
+  // Pratt parser -> AST
+  function parse(tokens) {
+    let p = 0;
+    const peek = () => tokens[p];
+    const next = () => tokens[p++];
+    const PREC = { '=': 1, '<>': 1, '<': 1, '>': 1, '<=': 1, '>=': 1, '&': 2, '+': 3, '-': 3, '*': 4, '/': 4, '^': 6 };
+    function primary() {
+      const tk = next();
+      if (!tk) throw err('#ERROR!');
+      if (tk.t === 'num') return { k: 'num', v: tk.v };
+      if (tk.t === 'str') return { k: 'str', v: tk.v };
+      if (tk.t === 'ref') return { k: 'ref', v: tk.v };
+      if (tk.t === 'range') return { k: 'range', a: tk.a, b: tk.b };
+      if (tk.t === 'op' && (tk.v === '-' || tk.v === '+')) return { k: 'neg', s: tk.v === '-', e: expr(5) };
+      if (tk.t === '(') { const e = expr(0); if (!next() || tokens[p - 1].t !== ')') throw err('#ERROR!'); return e; }
+      if (tk.t === 'id') {
+        if (peek() && peek().t === '(') {
+          next();
+          const args = [];
+          if (peek() && peek().t === ')') { next(); return { k: 'fn', n: tk.v, args }; }
+          for (;;) {
+            args.push(expr(0));
+            const s = next();
+            if (!s) throw err('#ERROR!');
+            if (s.t === ')') break;
+            if (s.t !== ',') throw err('#ERROR!');
+          }
+          return { k: 'fn', n: tk.v, args };
+        }
+        if (tk.v === 'TRUE') return { k: 'bool', v: true };
+        if (tk.v === 'FALSE') return { k: 'bool', v: false };
+        if (tk.v === 'PI') return { k: 'num', v: Math.PI };
+        if (tk.v === 'E') return { k: 'num', v: Math.E };
+        return { k: 'name', v: tk.v };
+      }
+      throw err('#ERROR!');
+    }
+    function expr(minP) {
+      let left = primary();
+      for (;;) {
+        const tk = peek();
+        if (!tk || tk.t !== 'op') break;
+        if (tk.v === '%') { next(); left = { k: 'pct', e: left }; continue; }
+        if (tk.v === '!') { next(); left = { k: 'fact', e: left }; continue; }
+        const pr = PREC[tk.v];
+        if (pr === undefined || pr < minP) break;
+        next();
+        const right = expr(tk.v === '^' ? pr : pr + 1);
+        left = { k: 'bin', o: tk.v, l: left, r: right };
+      }
+      return left;
+    }
+    const ast = expr(0);
+    if (p < tokens.length) throw err('#ERROR!');
+    return ast;
+  }
+
+  const isErr = (v) => v instanceof FErr;
+  const toNum = (v) => {
+    if (isErr(v)) throw v;
+    if (v === null || v === undefined || v === '') return 0;
+    if (typeof v === 'boolean') return v ? 1 : 0;
+    if (typeof v === 'number') return v;
+    const n = Number(String(v).replace(/,/g, ''));
+    if (isNaN(n)) throw err('#VALUE!');
+    return n;
+  };
+  const toStr = (v) => { if (isErr(v)) throw v; if (v === null || v === undefined) return ''; if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE'; return String(v); };
+  const toBool = (v) => { if (isErr(v)) throw v; if (typeof v === 'string') { if (v.toUpperCase() === 'TRUE') return true; if (v.toUpperCase() === 'FALSE') return false; } return !!toNum(v); };
+  const flat = (args) => args.flat(Infinity);
+  const nums = (args) => flat(args).filter((v) => { if (isErr(v)) throw v; return typeof v === 'number'; });
+  const fact = (n) => { n = Math.floor(n); if (n < 0) throw err('#NUM!'); let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; };
+  const matchCrit = (crit) => {
+    const m = /^(<=|>=|<>|=|<|>)?(.*)$/.exec(String(crit));
+    const op = m[1] || '=';
+    const rhs = m[2];
+    const rn = Number(rhs);
+    return (v) => {
+      const isN = rhs !== '' && !isNaN(rn) && typeof v === 'number';
+      const a = isN ? v : String(v == null ? '' : v).toLowerCase();
+      const b = isN ? rn : rhs.toLowerCase();
+      switch (op) { case '=': return a == b; case '<>': return a != b; case '<': return a < b; case '>': return a > b; case '<=': return a <= b; case '>=': return a >= b; }
+      return false;
+    };
+  };
+
+  const FN = {
+    SUM: (a) => nums(a).reduce((s, x) => s + x, 0),
+    AVERAGE: (a) => { const n = nums(a); if (!n.length) throw err('#DIV/0!'); return n.reduce((s, x) => s + x, 0) / n.length; },
+    AVG: (a) => FN.AVERAGE(a),
+    MIN: (a) => { const n = nums(a); return n.length ? Math.min(...n) : 0; },
+    MAX: (a) => { const n = nums(a); return n.length ? Math.max(...n) : 0; },
+    COUNT: (a) => flat(a).filter((v) => typeof v === 'number').length,
+    COUNTA: (a) => flat(a).filter((v) => v !== '' && v !== null && v !== undefined).length,
+    COUNTBLANK: (a) => flat(a).filter((v) => v === '' || v === null || v === undefined).length,
+    MEDIAN: (a) => { const n = nums(a).sort((x, y) => x - y); if (!n.length) throw err('#NUM!'); const m = n.length >> 1; return n.length % 2 ? n[m] : (n[m - 1] + n[m]) / 2; },
+    PRODUCT: (a) => nums(a).reduce((s, x) => s * x, 1),
+    STDEV: (a) => { const n = nums(a); if (n.length < 2) throw err('#DIV/0!'); const m = n.reduce((s, x) => s + x, 0) / n.length; return Math.sqrt(n.reduce((s, x) => s + (x - m) ** 2, 0) / (n.length - 1)); },
+    ROUND: ([x, d]) => { const f = 10 ** Math.trunc(toNum(d || 0)); return Math.round(toNum(x) * f + Math.sign(toNum(x)) * 1e-9) / f; },
+    ROUNDUP: ([x, d]) => { const f = 10 ** Math.trunc(toNum(d || 0)); const v = toNum(x); return Math.sign(v) * Math.ceil(Math.abs(v) * f - 1e-9) / f; },
+    ROUNDDOWN: ([x, d]) => { const f = 10 ** Math.trunc(toNum(d || 0)); const v = toNum(x); return Math.sign(v) * Math.floor(Math.abs(v) * f + 1e-9) / f; },
+    INT: ([x]) => Math.floor(toNum(x)),
+    ABS: ([x]) => Math.abs(toNum(x)),
+    SQRT: ([x]) => { const v = toNum(x); if (v < 0) throw err('#NUM!'); return Math.sqrt(v); },
+    POWER: ([x, y]) => toNum(x) ** toNum(y),
+    MOD: ([x, y]) => { const d = toNum(y); if (d === 0) throw err('#DIV/0!'); const v = toNum(x); return v - d * Math.floor(v / d); },
+    EXP: ([x]) => Math.exp(toNum(x)),
+    LN: ([x]) => { const v = toNum(x); if (v <= 0) throw err('#NUM!'); return Math.log(v); },
+    LOG: ([x, b]) => { const v = toNum(x); if (v <= 0) throw err('#NUM!'); return Math.log(v) / Math.log(b === undefined ? 10 : toNum(b)); },
+    LOG10: ([x]) => FN.LOG([x]),
+    SIN: ([x]) => Math.sin(toNum(x)), COS: ([x]) => Math.cos(toNum(x)), TAN: ([x]) => Math.tan(toNum(x)),
+    ASIN: ([x]) => Math.asin(toNum(x)), ACOS: ([x]) => Math.acos(toNum(x)), ATAN: ([x]) => Math.atan(toNum(x)),
+    RADIANS: ([x]) => toNum(x) * Math.PI / 180, DEGREES: ([x]) => toNum(x) * 180 / Math.PI,
+    FACT: ([x]) => fact(toNum(x)),
+    RAND: () => Math.random(),
+    IF: ([c, a, b]) => (toBool(c) ? (a === undefined ? true : a) : (b === undefined ? false : b)),
+    IFERROR: () => { throw new Error('lazy'); },
+    AND: (a) => flat(a).every((v) => toBool(v)),
+    OR: (a) => flat(a).some((v) => toBool(v)),
+    NOT: ([x]) => !toBool(x),
+    CONCAT: (a) => flat(a).map(toStr).join(''),
+    CONCATENATE: (a) => FN.CONCAT(a),
+    TEXTJOIN: ([d, skip, ...rest]) => flat(rest).map(toStr).filter((s) => !toBool(skip) || s !== '').join(toStr(d)),
+    LEN: ([x]) => toStr(x).length,
+    UPPER: ([x]) => toStr(x).toUpperCase(), LOWER: ([x]) => toStr(x).toLowerCase(),
+    TRIM: ([x]) => toStr(x).trim().replace(/\s+/g, ' '),
+    LEFT: ([x, n]) => toStr(x).slice(0, n === undefined ? 1 : toNum(n)),
+    RIGHT: ([x, n]) => { const s = toStr(x); const k = n === undefined ? 1 : toNum(n); return k ? s.slice(-k) : ''; },
+    MID: ([x, s, n]) => toStr(x).substr(toNum(s) - 1, toNum(n)),
+    FIND: ([n, h]) => { const i = toStr(h).indexOf(toStr(n)); if (i < 0) throw err('#VALUE!'); return i + 1; },
+    SUBSTITUTE: ([t, a, b]) => toStr(t).split(toStr(a)).join(toStr(b)),
+    VALUE: ([x]) => toNum(x),
+    TEXT: ([x, f]) => K.formula.format(toNum(x), /%/.test(toStr(f)) ? 'pct' : /0\.0/.test(toStr(f)) ? 'num2' : 'general'),
+    TODAY: () => { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / 86400000); },
+    NOW: () => { const d = new Date(); return (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()) - Date.UTC(1899, 11, 30)) / 86400000; },
+    DATE: ([y, m, d]) => (Date.UTC(toNum(y), toNum(m) - 1, toNum(d)) - Date.UTC(1899, 11, 30)) / 86400000,
+    YEAR: ([s]) => new Date(Date.UTC(1899, 11, 30) + toNum(s) * 86400000).getUTCFullYear(),
+    MONTH: ([s]) => new Date(Date.UTC(1899, 11, 30) + toNum(s) * 86400000).getUTCMonth() + 1,
+    DAY: ([s]) => new Date(Date.UTC(1899, 11, 30) + toNum(s) * 86400000).getUTCDate(),
+    SUMIF: ([range, crit, sumRange]) => { const r = flat([range]); const s = sumRange ? flat([sumRange]) : r; const f = matchCrit(crit); let t = 0; r.forEach((v, i) => { if (f(v) && typeof s[i] === 'number') t += s[i]; }); return t; },
+    COUNTIF: ([range, crit]) => { const f = matchCrit(crit); return flat([range]).filter((v) => f(v)).length; },
+    AVERAGEIF: ([range, crit, avgRange]) => { const r = flat([range]); const s = avgRange ? flat([avgRange]) : r; const f = matchCrit(crit); const vals = []; r.forEach((v, i) => { if (f(v) && typeof s[i] === 'number') vals.push(s[i]); }); if (!vals.length) throw err('#DIV/0!'); return vals.reduce((a, b) => a + b, 0) / vals.length; },
+    VLOOKUP: ([key, table, col, approx]) => {
+      if (!Array.isArray(table) || !Array.isArray(table[0])) throw err('#REF!');
+      const c = toNum(col) - 1;
+      if (c < 0 || c >= table[0].length) throw err('#REF!');
+      const exact = approx !== undefined && !toBool(approx);
+      let found = -1;
+      for (let i = 0; i < table.length; i++) {
+        const v = table[i][0];
+        if (exact || typeof key !== 'number') { if (String(v).toLowerCase() === String(key).toLowerCase() || v === key) { found = i; break; } }
+        else if (typeof v === 'number' && v <= key) found = i;
+        else if (typeof v === 'number' && v > key) break;
+      }
+      if (found < 0) throw err('#N/A');
+      return table[found][c];
+    },
+    INDEX: ([table, r, c]) => { if (!Array.isArray(table)) return table; const row = table[toNum(r) - 1]; if (!row) throw err('#REF!'); const v = Array.isArray(row) ? row[(c === undefined ? 1 : toNum(c)) - 1] : row; if (v === undefined) throw err('#REF!'); return v; },
+    MATCH: ([key, range]) => { const i = flat([range]).findIndex((v) => String(v).toLowerCase() === String(key).toLowerCase()); if (i < 0) throw err('#N/A'); return i + 1; },
+    ISNUMBER: ([x]) => typeof x === 'number', ISBLANK: ([x]) => x === '' || x == null, ISERROR: () => false, ISTEXT: ([x]) => typeof x === 'string' && x !== ''
+  };
+  F.FUNCTIONS = Object.keys(FN).sort();
+
+  /* Evaluate a sheet. cells: {A1: raw}. Returns {get(addr)-> value} with memoized values. */
+  F.evaluator = (cells) => {
+    const cache = new Map();
+    const visiting = new Set();
+    const astCache = new Map();
+    const valueOf = (a) => {
+      a = a.replace(/\$/g, '').toUpperCase();
+      if (cache.has(a)) return cache.get(a);
+      if (visiting.has(a)) return err('#CIRC!');
+      const raw = cells[a];
+      let v;
+      if (raw === undefined || raw === null || raw === '') v = '';
+      else if (typeof raw === 'string' && raw[0] === '=') {
+        visiting.add(a);
+        try {
+          let ast = astCache.get(raw);
+          if (!ast) { ast = parse(tokenize(raw.slice(1))); astCache.set(raw, ast); }
+          v = ev(ast);
+          if (Array.isArray(v)) v = flat([v])[0] ?? '';
+          if (typeof v === 'number' && !isFinite(v)) v = err('#NUM!');
+        } catch (e) { v = isErr(e) ? e : err('#ERROR!'); }
+        visiting.delete(a);
+      } else v = literal(raw);
+      cache.set(a, v);
+      return v;
+    };
+    const range = (x, y) => {
+      const p = F.parseAddr(x), q = F.parseAddr(y);
+      if (!p || !q) throw err('#REF!');
+      const r0 = Math.min(p.r, q.r), r1 = Math.max(p.r, q.r), c0 = Math.min(p.c, q.c), c1 = Math.max(p.c, q.c);
+      if ((r1 - r0 + 1) * (c1 - c0 + 1) > 200000) throw err('#REF!');
+      const out = [];
+      for (let r = r0; r <= r1; r++) { const row = []; for (let c = c0; c <= c1; c++) { const v = valueOf(F.addr(r, c)); if (isErr(v) && v.code === '#CIRC!') throw v; row.push(v); } out.push(row); }
+      return out;
+    };
+    function ev(n) {
+      switch (n.k) {
+        case 'num': case 'str': case 'bool': return n.v;
+        case 'ref': { const v = valueOf(n.v); if (isErr(v)) throw v; return v; }
+        case 'range': return range(n.a, n.b);
+        case 'name': throw err('#NAME?');
+        case 'neg': { const v = toNum(ev(n.e)); return n.s ? -v : v; }
+        case 'pct': return toNum(ev(n.e)) / 100;
+        case 'fact': return fact(toNum(ev(n.e)));
+        case 'bin': {
+          const l = ev(n.l), r = ev(n.r);
+          switch (n.o) {
+            case '+': return toNum(l) + toNum(r);
+            case '-': return toNum(l) - toNum(r);
+            case '*': return toNum(l) * toNum(r);
+            case '/': { const d = toNum(r); if (d === 0) throw err('#DIV/0!'); return toNum(l) / d; }
+            case '^': return toNum(l) ** toNum(r);
+            case '&': return toStr(l) + toStr(r);
+            default: {
+              const both = typeof l === 'number' && typeof r === 'number';
+              const a = both ? l : toStr(l).toLowerCase(), b = both ? r : toStr(r).toLowerCase();
+              switch (n.o) { case '=': return a === b; case '<>': return a !== b; case '<': return a < b; case '>': return a > b; case '<=': return a <= b; case '>=': return a >= b; }
+            }
+          }
+          throw err('#ERROR!');
+        }
+        case 'fn': {
+          if (n.n === 'IFERROR') { try { const v = ev(n.args[0]); return v; } catch (e) { if (isErr(e)) return n.args[1] ? ev(n.args[1]) : ''; throw e; } }
+          if (n.n === 'ISERROR') { try { ev(n.args[0]); return false; } catch (e) { if (isErr(e)) return true; throw e; } }
+          if (n.n === 'IF') { const c = toBool(ev(n.args[0])); return c ? (n.args[1] ? ev(n.args[1]) : true) : (n.args[2] ? ev(n.args[2]) : false); }
+          const f = FN[n.n];
+          if (!f) throw err('#NAME?');
+          return f(n.args.map(ev));
+        }
+      }
+      throw err('#ERROR!');
+    }
+    return { get: valueOf };
+  };
+  function literal(raw) {
+    if (typeof raw === 'number') return raw;
+    const s = String(raw);
+    const t = s.trim();
+    if (/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(t)) return parseFloat(t);
+    if (/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) return parseFloat(t.replace(/,/g, ''));
+    if (/^[-+]?(\d+\.?\d*|\.\d+)%$/.test(t)) return parseFloat(t) / 100;
+    if (/^\$-?\d+(\.\d+)?$/.test(t)) return parseFloat(t.slice(1));
+    if (/^true$/i.test(t)) return true;
+    if (/^false$/i.test(t)) return false;
+    return s;
+  }
+  F.literal = literal;
+
+  F.format = (v, fmt) => {
+    if (v instanceof FErr) return v.code;
+    if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
+    if (typeof v !== 'number') return v == null ? '' : String(v);
+    switch (fmt) {
+      case 'num0': return v.toLocaleString(undefined, { maximumFractionDigits: 0 });
+      case 'num2': { const d = K.pref ? K.pref('sheetsDecimals') : 2; return v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }); }
+      case 'cur': return (v < 0 ? '-' : '') + (K.pref ? K.pref('sheetsCurrency') : '$') + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      case 'pct': return (v * 100).toLocaleString(undefined, { maximumFractionDigits: 2 }) + '%';
+      case 'date': { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v * 86400000)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
+      default: {
+        if (Number.isInteger(v)) return String(v);
+        const r = parseFloat(v.toPrecision(12));
+        return Math.abs(r) >= 1e12 || (Math.abs(r) < 1e-6 && r !== 0) ? r.toExponential(6) : String(r);
+      }
+    }
+  };
+
+  /* Shift relative references in a formula by (dr, dc). Strings are left untouched. */
+  F.shift = (raw, dr, dc) => {
+    if (typeof raw !== 'string' || raw[0] !== '=') return raw;
+    let out = '', i = 0;
+    const s = raw;
+    while (i < s.length) {
+      if (s[i] === '"') { const j = s.indexOf('"', i + 1); const end = j < 0 ? s.length : j + 1; out += s.slice(i, end); i = end; continue; }
+      const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d+)/.exec(s.slice(i));
+      const prev = s[i - 1] || '';
+      if (m && !/[A-Za-z0-9_]/.test(prev) && !/^[A-Za-z0-9_(]/.test(s.slice(i + m[0].length))) {
+        let c = F.colIndex(m[2]), r = +m[4] - 1;
+        if (!m[1]) c += dc;
+        if (!m[3]) r += dr;
+        out += c < 0 || r < 0 ? '#REF!' : m[1] + F.colName(c) + m[3] + (r + 1);
+        i += m[0].length;
+        continue;
+      }
+      out += s[i++];
+    }
+    return out;
+  };
+
+  /* Calculator: evaluate an expression with scientific functions. */
+  F.calc = (expr, opts = {}) => {
+    const deg = opts.deg;
+    let src = String(expr).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/π/g, 'PI').replace(/√/g, 'SQRT').replace(/\bans\b/gi, '(' + (opts.ans ?? 0) + ')');
+    const ast = parse(tokenize(src));
+    const trig = (f) => ([x]) => f(deg ? toNum(x) * Math.PI / 180 : toNum(x));
+    const itrig = (f) => ([x]) => { const r = f(toNum(x)); return deg ? r * 180 / Math.PI : r; };
+    const local = Object.assign({}, FN, { SIN: trig(Math.sin), COS: trig(Math.cos), TAN: trig(Math.tan), ASIN: itrig(Math.asin), ACOS: itrig(Math.acos), ATAN: itrig(Math.atan) });
+    const ev = (n) => {
+      switch (n.k) {
+        case 'num': return n.v;
+        case 'bool': return n.v ? 1 : 0;
+        case 'neg': { const v = ev(n.e); return n.s ? -v : v; }
+        case 'pct': return ev(n.e) / 100;
+        case 'fact': return fact(ev(n.e));
+        case 'bin': {
+          const l = ev(n.l), r = ev(n.r);
+          switch (n.o) { case '+': return l + r; case '-': return l - r; case '*': return l * r; case '/': if (r === 0) throw err('Division by zero'); return l / r; case '^': return l ** r; }
+          throw err('Unsupported operator');
+        }
+        case 'fn': { const f = local[n.n]; if (!f) throw err('Unknown function ' + n.n); const v = f(n.args.map(ev)); return toNum(v); }
+        case 'name': throw err('Unknown name ' + n.v);
+      }
+      throw err('Invalid expression');
+    };
+    const v = ev(ast);
+    if (!isFinite(v)) throw err('Result is not finite');
+    return v;
+  };
+})();
