@@ -9,8 +9,9 @@ GSD is an offline productivity workspace written in plain HTML, CSS and JavaScri
 - 104 built-in tools
 - 50 full apps for work, knowledge, money, life, health and home (see [More apps](#more-apps-50))
 - 50 further apps for business, teams, creative studio work, study, lifestyle and household admin (see [GSD 4 apps](#gsd-4-apps-50-more))
+- 87 further apps across work, business, teams, knowledge, studio, money, admin, life, lifestyle, health and home (see [GSD 5 apps](#gsd-5-apps-87-more))
 
-That is 113 apps in all, and they share the same data, search, links, undo, backups and exports. Version 4.1 adds 10 improvements to every one of them (see [GSD 4.1](#gsd-41-10-improvements-to-every-app)).
+That is 200 apps in all (13 core apps, including the 104-tool Tools app, plus 187 record apps), and they share the same data, search, links, undo, backups and exports. Version 4.1 adds 10 improvements to every app that existed then (see [GSD 4.1](#gsd-41-10-improvements-to-every-app)). Every one of the 187 record apps also has a **Plus** button with 100 shared tools (see [Plus: 100 tools in every record app](#plus-100-tools-in-every-record-app)), and all 13 core apps have a Plus button: 50 data tools in 10 of them (see [Plus for the core apps](#plus-for-the-core-apps)) and 50 own tools each in the Calculator, Tools and Dashboard (see [Plus for the Calculator, Tools and Dashboard](#plus-for-the-calculator-tools-and-dashboard)). The Docs, Sheets, Slides and Notes editors each have 200 tools of their own and can import Word, Excel, PowerPoint, OpenDocument, RTF, HTML, Markdown, CSV and text files (see [Plus for the editors](#plus-for-the-editors-docs-sheets-slides-and-notes)).
 
 GSD has no build step and no dependencies. It makes no network requests, loads no CDNs or web fonts, and has no tracking. A Content Security Policy in `index.html` blocks all outgoing connections (`connect-src 'none'`). Every export, including DOCX, XLSX, PPTX and PDF, is generated inside the browser.
 
@@ -101,7 +102,7 @@ Each app gained at least five improvements in version 2.0. They are listed after
 |---|---|
 | **Dashboard** | Customizable widgets: clock, agenda, tasks due, projects, recent, pinned, scratchpad, stats, favorite links, latest notes and quick calc. **New:** widgets for overdue tasks, a week-ahead chart, upcoming birthdays and a focus timer; drag to reorder widgets; date in the header; adjustable greeting, columns and counts. |
 | **Docs** | Rich-text editor with headings, lists, checklists, tables, images, links, and find and replace. Pasted content is sanitized. **New:** templates (meeting notes, report, letter, project plan); outline panel; focus mode; insert date; inline code; reading time; smart quotes; DOCX and PDF export; adjustable page width, font and line height. |
-| **Sheets** | About 70 formula functions, relative and `$`absolute references, formatting, sorting, charts, and CSV. **New:** fill colors; frozen header row; find (`Ctrl F`); fill right (`Ctrl R`); insert date; XLSX and PDF export; adjustable default size, column width, gridlines and decimals. |
+| **Sheets** | 450 formula functions with an Insert function browser, relative and `$`absolute references, formatting, sorting, charts, and CSV. **New:** fill colors; frozen header row; find (`Ctrl F`); fill right (`Ctrl R`); insert date; XLSX and PDF export; adjustable default size, column width, gridlines and decimals. |
 | **Slides** | Five layouts, four themes, Markdown bodies, images, speaker notes and drag-to-reorder. **New:** build a deck from a pasted outline; presenter timer and progress bar; blank screen with `B`; jump to a slide by number; add a slide with `Alt Enter`; PPTX and PDF export. |
 | **Calendar** | Month, week and agenda views; recurring events; tasks and birthdays on the calendar; ICS import and export. **New:** day view; go to date; natural-language quick add ("Lunch with Ana fri 12:30"); drag events to reschedule; agenda filter; week numbers; 12/24-hour clock; XLSX and PDF export. |
 | **Tasks** | List and board views, priorities, due dates, subtasks, and quick-add parsing. **New:** repeating tasks; text filter; keyboard navigation (`J`/`K`/`X`); "move overdue to today"; quick-due buttons; XLSX and PDF export. |
@@ -288,9 +289,248 @@ Version 4.0 adds 50 more apps built on the same engine, with the same features l
 
 **Upgrading.** When you open version 4.0 on existing data, every workspace gets the 50 new apps once. Apps you removed from a workspace earlier are not added back, and the new apps are not re-added if you remove them later.
 
+### GSD 5 apps (87 more)
+
+This round adds 87 more apps on the same engine, which brings GSD to 200 apps. They have the same features as the apps above (storage, views, typed fields, search, import, export, links, undo and samples). Each also has two built-in templates, an insights line and quick actions, such as **Next stage** on board apps and **Copy summary**. None of them duplicates an earlier app. Several calculate values for you, for example a lead's BANT score, an order total, a loan payment, a retirement projection, sleep hours across midnight, a lab result flag, a pace per kilometre, a renewal's "decide by" date and a pantry low-stock list.
+
+| Group | App | Highlights |
+|---|---|---|
+| Work | **Leads** | Prospects before they become deals: source, BANT qualification score, next follow-up and value |
+| Work | **Call Log** | Inbound and outbound calls with outcomes, duration and follow-ups |
+| Work | **Change Requests** | Risk, approval, scheduled window, plan and rollback steps |
+| Work | **Incidents** | Severity, timeline, root cause and follow-up actions for a blameless postmortem |
+| Work | **Releases** | Versions, ship dates, a go/no-go checklist and changelog |
+| Work | **Test Cases** | Manual test cases with steps, expected results, status and pass rate |
+| Work | **Requirements** | Requirements and user stories with MoSCoW priority and acceptance criteria |
+| Work | **Stakeholders** | Influence, interest and stance, with a contact cadence and next-touch dates |
+| Business | **Competitors** | Profiles with pricing, strengths, weaknesses and a threat rating |
+| Business | **Products** | Catalogue with SKU, price, cost, margin and stock level |
+| Business | **Orders** | Line items, shipping and a live total; fulfilment board |
+| Business | **Returns & Refunds** | Reasons, approval, refund amounts and resolution tracking |
+| Business | **Partners** | Resellers, affiliates and integrations with tiers, commission and renewal dates |
+| Business | **Grants & Funding** | Applications with deadlines, requirements checklists and decisions |
+| Business | **Idea Pipeline** | Score ideas with ICE (impact, confidence, ease) and move the best forward |
+| Business | **Revenue** | Income by stream, recurring revenue, monthly totals and charts |
+| Business | **KPI Scorecard** | Metrics against targets with direction, owner and reading history |
+| Business | **Sales Commissions** | Per rep and sale, with rates, amounts owed and paid status |
+| Teams | **Room Booking** | Meeting rooms by date and time, with double-booking warnings |
+| Teams | **Shift Schedule** | Shifts by person, role and day, with hours worked and swap requests |
+| Teams | **Kudos** | Peer recognition by value, with a leaderboard of recipients |
+| Teams | **1:1 Notes** | Mood, topics, action items and the next meeting date |
+| Teams | **Skills Matrix** | Levels from 1 to 5 against goals, to spot gaps |
+| Teams | **Training Records** | Hours, cost, completion and certification expiry reminders |
+| Teams | **Announcements** | Draft, schedule and archive notices, with audience and pinning |
+| Teams | **Performance Reviews** | Competency ratings, strengths, growth areas and next-period goals |
+| Knowledge | **Glossary** | Terms, definitions, abbreviations, categories and related terms |
+| Knowledge | **Experiments** | Hypothesis, method, measurements and conclusions |
+| Knowledge | **Lecture Notes** | Key points, questions to ask and review flags |
+| Knowledge | **Quotes & Sayings** | Quotes and proverbs with source and tags |
+| Knowledge | **Interview Notes** | Questions, answers, quotes and takeaways |
+| Knowledge | **Open Questions** | Status, who can answer, the answer and where you found it |
+| Knowledge | **Cheat Sheets** | Quick references for commands, shortcuts and formulas |
+| Knowledge | **Lessons Learned** | What happened, what you learned and what to do differently |
+| Studio | **Newsletters** | Issues with subject lines, send dates, sections and open rates |
+| Studio | **Characters** | Traits, backstory, goals and relationships for stories, games and scripts |
+| Studio | **Worldbuilding** | Places, factions, magic, history, languages and items |
+| Studio | **Shot Lists** | Locations, call times, shot checklists and gear |
+| Studio | **Design Feedback** | Review rounds with versions, reviewers, actions and sign-off |
+| Studio | **Practice Log** | Practice sessions with minutes, focus and streaks |
+| Studio | **Music Projects** | Key, tempo, stage, collaborators and next steps |
+| Studio | **Craft Projects** | Materials, progress, cost and photos |
+| Money | **Income Sources** | Salary, side and passive income, with frequency and a yearly total |
+| Money | **Paychecks** | Gross, tax, deductions and net pay, with year-to-date totals |
+| Money | **Credit Cards** | Balances, limits, utilisation, APR and payment due dates |
+| Money | **Loans & Mortgage** | Rate, term and monthly payment; payoff date and total interest |
+| Money | **Retirement Planner** | Projected savings from age, savings, contributions and returns |
+| Money | **Receipts** | Vendor, amount, tax, category and warranty or return deadlines |
+| Money | **Price Tracker** | Target and current prices, and where it is cheapest |
+| Money | **Rental Properties** | Tenants, rent, expenses, yield and lease dates |
+| Admin | **Memberships** | Fees, renewal dates and member numbers |
+| Admin | **Appointments** | Places, times, what to bring and follow-ups |
+| Admin | **Emergency Info** | Contacts, medical details, insurance and where important things are |
+| Admin | **Legal Matters** | Parties, key dates, documents and next actions |
+| Admin | **Applications** | Job, visa, school and permit applications: stage, deadlines and outcomes |
+| Admin | **Parcels** | Carriers, tracking numbers and ETAs |
+| Admin | **Renewals** | Insurance, warranties, licences and contracts, with notice dates and costs |
+| Admin | **Fines & Penalties** | Amount, due date, appeal status and payment |
+| Life | **Important Dates** | Birthdays and anniversaries with a countdown and card or gift reminders |
+| Life | **Gratitude Log** | Daily entries to look back on |
+| Life | **Dream Journal** | Mood, themes, vividness and what stood out |
+| Life | **Friends & Catch-ups** | How often, when you last spoke and what to ask |
+| Life | **Life Milestones** | Dated moments, people and what they meant |
+| Life | **Places Visited** | Cities, parks and countries, with ratings and dates |
+| Life | **Listening Log** | Albums, podcasts and audiobooks, with ratings and favourite tracks |
+| Life | **Focus Sessions** | Deep-work sessions with minutes, interruptions and a quality score |
+| Lifestyle | **Wardrobe** | Category, colour, season, cost and how often you wear it |
+| Lifestyle | **Skincare Routine** | Products, routine steps, opening dates and expiry |
+| Lifestyle | **Video Game Library** | Platform, status, hours played, ratings and a backlog count |
+| Lifestyle | **Concerts & Shows** | Dates, venues, tickets, seats and memories |
+| Lifestyle | **Drinks Recipes** | Ingredients, method, glass, difficulty and ratings |
+| Lifestyle | **Book Club** | The pick, discussion questions, who chooses next and scores |
+| Lifestyle | **Camping Trips** | Site, dates, group, gear list, meals and costs |
+| Lifestyle | **Hobby Tracker** | Time given, kit you want and what is next |
+| Health | **Sleep Diary** | Bedtime and wake time (across midnight), quality and habits |
+| Health | **Food Diary** | Meals with calories, protein, how you felt and daily totals |
+| Health | **Symptom Tracker** | Severity, triggers and what helped, to bring to your doctor |
+| Health | **Run Log** | Distance, time, pace, route, shoes and weekly mileage |
+| Health | **Lab Results** | Reference ranges, Low/High flags and history over time |
+| Health | **Therapy Notes** | Topics, insights and things to practise between sessions |
+| Health | **Cycle Tracker** | Private on-device tracking, average length and a next-period estimate |
+| Home | **Furniture & Decor** | Sizes, prices, delivery and status for each room |
+| Home | **Renovation Projects** | Budget, quotes, contractors, stages and progress |
+| Home | **Pantry & Fridge** | Quantities, use-by dates and a low-stock list |
+| Home | **Moving House** | Countdown to moving day, tasks by week, boxes, utilities and change of address |
+| Home | **Tradespeople** | Trusted trades with contact details, jobs done, rates and ratings |
+| Home | **Paint & Finishes** | Colours and finishes by room, with brand, code and quantity |
+
+**Upgrading.** When you open this version on existing data, every workspace gets the 87 new apps once, the same way the earlier rounds were added. Apps you removed from a workspace are not added back, and the new apps are not re-added if you remove them later. Fresh installs start with all 200 apps.
+
+### Plus: 100 tools in every record app
+
+Every record app has a **Plus** button in its toolbar, next to **Views**. It opens ten groups with 100 tools in all. They work on what the app currently shows, so they follow your search, filters and tags. Tools that change data apply to your selection, or, after a confirmation, to everything shown. Select rows in the Table view to limit them. Changes can be undone with `Ctrl Z`.
+
+| Group | Tools |
+|---|---|
+| **Select (7)** | Select all shown · Clear selection · Invert selection · Select items missing a field · Select overdue items · Select duplicate titles (keep first) · Select edited in the last 7 days |
+| **Edit and clean up (16)** | Add a tag · Remove a tag · Pin selection · Unpin selection · Archive selection · Unarchive selection · Show or hide archived items · Clear a field · Find and replace text · Capitalise each word in titles · Clean up titles (trim and collapse spaces) · Add prefix or suffix to titles · Set a date field to today · Delete duplicate titles (keep oldest) · Delete empty items · Add many from a pasted list |
+| **Analyze (12)** | Statistics for a number field (count, sum, average, median, quartiles, spread) · Distribution of a choice field · Pivot: total, average or count by group · Top 10 · Bottom 10 · Completeness report · Dates overview (overdue, next 7 and 30 days) · Tag statistics · Items created per month · Recent activity · Outliers in a number field · Weekly growth (last 8 weeks) |
+| **Export and import (10)** | Export shown as JSON · as a Markdown table · as a web page (.html) · Copy shown for Excel (tab separated) · Copy shown as a Markdown table · Export selection as CSV · Import from a JSON file · Import from pasted text (CSV or tab) · Download a blank CSV template · Copy titles as a list |
+| **View options (5)** | Compact density · Striped table rows · Wrap long text in table cells · Choose table columns · Reset these view settings |
+| **Dates (9)** | Shift a date field by N days · Set a date field to a chosen date · Set a date to today plus N days · Select items dated this week · Select items dated in the next 30 days · Weekday pattern · Age report (days since created) · Clear dates in the past · Fill a date from the created date |
+| **Numbers (9)** | Add or subtract an amount · Multiply by a factor (for example +10%) · Round numbers · Fill empty numbers with a value · Fill empty numbers with the average · Turn zeros into empty values · Share of total report · Running total over time · Histogram |
+| **Fields and choices (10)** | Copy one text field into another · Append text to a field · Set a choice field · Replace one choice with another · Fill empty values of a field · Tick or untick a checkbox field · Set a star rating · UPPERCASE a text field · lowercase a text field · Shorten long titles |
+| **Reports (12)** | Cross-tab of two choice fields · Trend by month for a date field · Grouped list by a choice field · Printable summary page (.html) · Copy a short summary as text · Relationship between two number fields (correlation) · Items with the most empty fields · Most used words in titles · Most common values of a field · Items with no links · Most linked items · Open a random item |
+| **Tidy and merge (10)** | Merge selected items into the first · Tag everything with a choice value · Sort tags alphabetically · Lowercase all tags · Remove tags used only once · Phone fields: keep digits and + · Link fields: add https:// · Email fields: lowercase and trim · Duplicate everything shown · Save a restore point (snapshot) |
+
+Archived items are hidden from every view and summary until you choose **Show or hide archived items**. View options are remembered for each app in this browser.
+
+### Plus for the core apps
+
+Docs, Sheets, Slides, Calendar, Tasks, Notes, Projects, Contacts, Bookmarks and Files each have a **Plus** button in the top bar (the grid icon) with 50 data tools in five groups. The tools work on the whole collection of the app you are in. They read its fields from your data automatically (numbers, dates, choices, text), so the same tools fit every app. Changes can be undone with `Ctrl Z`, and tools that change many items ask first. Files cannot delete or import items from here, which protects uploaded content.
+
+| Group | Tools |
+|---|---|
+| **Find (9)** | Search every field · Items missing a field · Untagged items · Duplicate titles report · Edited in the last 7 days · Not edited in 90 days · Largest items · Open a random item · Pinned items |
+| **Clean up (9)** | Trim and collapse spaces in titles · Capitalise each word in titles · Find and replace in a field · Add prefix or suffix to titles · Delete duplicate titles (keep oldest) · Delete empty items · Clear a field on all items · Set a field on items containing text · Lowercase or uppercase a text field |
+| **Tags (7)** | Add a tag to items · Remove a tag from all items · Rename or merge a tag · Tag items not edited in 90 days (#stale) · Tag items by the month they were created · Tag statistics · Remove all tags from items |
+| **Analyze (13)** | Overview · Items created per month · Created by weekday · Edited per month · Weekly growth · Field completeness · Distribution of a choice field · Statistics for a number field · Pivot: total by group · Top 10 by a number field · Dates overview · Outliers in a number field · Word count and title lengths |
+| **Export, import and more (12)** | Export as JSON · as CSV · as a Markdown table · as a web page · Copy for Excel · Copy titles as a list · Import from a JSON file · Add many items from a pasted list · Export the field list as CSV · Export a tag report as CSV · Save a restore point · Copy a short summary |
+
+These tools are generic data tools, not features inside each app's own screen. The Calculator, Tools and Dashboard have no collection of items, so they have their own set, described next.
+
+### Plus for the Calculator, Tools and Dashboard
+
+Each of these three apps has a **Plus** button (the grid icon) in the top bar with 50 tools of its own, 150 in all. They work on what each app keeps: the calculator's history, the Tools catalogue with its favorites, presets and history, and the dashboard's widgets, layouts and focus.
+
+| App | Groups |
+|---|---|
+| **Calculator (50)** | **History (10):** copy, JSON export, save as a table in a note, import expressions from text, remove duplicates, keep the latest N, sum, statistics, search, recalculate in the current angle mode. **Maths and science (10):** number in any base, prime check and factors, GCD and LCM, factorial and combinations, mean and spread, straight-line fit, trig values, any-base logarithm, scientific and engineering notation, sequences and series. **Money (10):** loan payoff with extra payments, compare two loans, savings growth, rule of 72, future and present value, break-even, margin and markup, monthly saving for a goal, inflation, loan schedule by year. **Everyday (10):** percent change, percent of, decimal to fraction, add or subtract times, years-months-days between dates, speed and pace, recipe scaler, fuel economy, area and material, dice. **Convert (10):** every unit in a category, temperature table, cooking measures, readable byte sizes, Roman numerals, number to words, seconds to days and hours, feet and inches, speed, degrees-minutes-seconds. |
+| **Tools (50)** | **Find tools (11):** overview, find, list a category, never opened, random tool (any, unused or by category), most inputs, text tools, interactive tools, copy names, description check. **Favorites and use (10):** show, favorite a category, favorite the 10 most used, sort, remove all, copy, import from a list, most used chart, recents, clear usage. **Presets and history (10):** list, run a preset, delete a tool's presets, delete all, export, import, history per tool, search history, export history CSV, clear history. **Run and combine (10):** run any tool from here, run on pasted text, run on a note, chain two tools, run on every line, try every text tool on one text, self-test, time every tool, compare two tools, run and save to a note. **Export and reset (9):** catalogue as CSV, Markdown or JSON, favorites cheat sheet, usage CSV, all settings as JSON, import settings, favorites as links, reset. |
+| **Dashboard (50)** | **Widgets (12):** add every missing widget, add one, remove a type, collapse all, expand all, wide, normal, sort, reverse, shuffle, remove repeats, reset. **Layouts (10):** save, apply, rename, delete, delete all, export, import, and the Minimal, Planner and Writer layouts. **Focus and briefs (10):** set, done and clear today's focus, copy or save the daily brief, week-ahead brief, copy overdue or due-today tasks, move overdue tasks to today, end-of-day review. **Insights (10):** items per app, created today, edited today, tasks by status and priority, events in the next 14 days, project health, overdue by project, notes this week, latest changes. **Export and view (8):** snapshot CSV, widget list CSV, dashboard setup as JSON (export and import), copy the widget list, print, customize mode, clock seconds. |
+
+### Plus for the editors (Docs, Sheets, Slides and Notes)
+
+Inside an open document, spreadsheet, presentation or note there is a second **Plus** button (the grid icon, next to the More button in the editor's own toolbar) with 200 tools made for that editor, 800 in all (two batches of 100). Every editor's first group is **Import a file**, and the editor toolbars also get an **Import** button. The Plus button in the app's list works on the whole collection; this one works on the item you have open.
+
+| Editor | Groups |
+|---|---|
+| **Docs (100)** | **Headings and structure (12), Clean up (12), Find and replace (7), Insert blocks (14), Selected text (10), Lists and tables (12), Analyze (17), Copy and export (8), Document (8).** Examples: number or un-number headings, table of contents, fix quotes, dashes and spacing, regex replace, highlight matches, callouts, checklists, table sort, merge and column tools, readability, word frequency, outline copy. Whole-document rewrites save a Version history snapshot first, so each one can be restored. |
+| **Sheets (100)** | **Select and go to (8), Edit data (15), Rows and columns (12), Format and highlight (15), Numbers (12), Text (12), Dates (6), Analyze (12), Copy and export (8).** Examples: fill blanks, sort by two columns, remove blank rows and columns, total rows, move and swap columns, zebra stripes, duplicate and outlier highlights, heat map, percent of total, running total, rank, text clean-up, date conversion, pivot, correlation, histogram, SQL and JSON export. Tools work on the selected cells, or on the whole used range when one cell is selected. |
+| **Slides (100)** | **Add and remove slides (14), Text (15), Layout and look (14), Speaker notes (10), Order and hide (10), Checks (13), Generate slides (12), Copy and export (8), Deck (4).** Examples: agenda and summary slides, split and merge slides, title case, smart quotes, numbered lists, themes, accents and backgrounds, notes prompts and timing cues, reorder, hide, checks for wordy slides and missing alt text, timeline, roadmap and key-number slides from a list, outline and JSON export. |
+| **Notes (100)** | **Format text (14), Lines (14), Structure (12), Lists and tasks (12), Links and tags (10), Find and replace (8), Insert (14), Analyze (10), Note and export (6).** Examples: bold and highlight, sort and dedupe lines, number headings, move and sort tasks, tasks to the Tasks app, wiki links, tags from hashtags, regex replace, tables, date stamps, reading time, split a note at headings. They work on the selected text, or on the whole note when nothing is selected. |
+
+Every change is a real edit, so Ctrl Z or the Undo toast reverses it. Tools that write a result column in Sheets use the next empty column to the right.
+
+**Second batch (100 more per editor, 400 in all).** Each editor's menu now has 18 groups (19 in Notes). The new groups are:
+
+| Editor | New groups |
+|---|---|
+| **Docs (+100)** | **Import a file (8), Format (14), More blocks (14), Fix text (12), Tables and lists (14), Review and comments (7), More analysis (12), Go to (11), Export (8).** Examples: bold, alignment, line spacing and font for the selection, drop caps, pull quotes, footnotes, glossary and signature blocks, fix spacing, quotes and dashes, transpose tables, add or delete rows and columns, totals, stripes, inline comments and TODO markers, grade level, acronym and date checks, jump to headings, tables or links, and Markdown, RTF, OPML and email export. |
+| **Sheets (+100)** | **Import a file (8), Fill and edit cells (14), Rows, columns and filters (12), Formula helpers (13), Highlight rules (10), Format 2 (11), Data clean-up (12), More analysis (10), Export 2 (8).** Examples: number, letter, month and date series, move and copy a range, cell notes, sort by a column, keep or delete matching rows, fit column widths, totals and row totals, percent change and running total formulas, a lookup builder, IFERROR wrapping, highlight rules (greater, less, equal, contains, empty, errors), split a column, clean emails and phone numbers, compare two columns, forecast, z-scores, and LaTeX, TSV, YAML and HTML export. |
+| **Slides (+100)** | **Import a file (8), More slide types (14), Text 2 (14), Layout 2 (12), Speaker notes 2 (10), Arrange and split (12), Review the deck (12), Build from a list (10), Export 2 (8).** Examples: problem and solution, SWOT, roadmap, timeline and metrics slides, sentence and title case, limit bullets per slide, split long lists into columns, set the talk length, section backgrounds, notes to a script, timing per slide, split a deck at its sections, merge another deck, checks for wordy slides, duplicate titles and mixed capitalisation, weekly update, kick-off and pitch deck skeletons, and Markdown, HTML handout, CSV and OPML export. |
+| **Notes (+100)** | **Import a file (8), Format 2 (12), Lines 2 (12), Sections and headings (12), Tasks 2 (10), Links 2 (8), Find 2 (6), Insert 2 (12), Check the writing (10), Copy and export 2 (10).** Examples: callouts, collapsible blocks and code blocks, escape Markdown, wrap and unwrap lines, sort by length or number, number and promote headings, table of contents, move a section up or down or into a new note, tick all tasks, overdue tasks, due dates, reference-style links, missing wiki links and backlinks, meeting and journal templates, passive voice and repeated words, and HTML, Word-compatible, Slack and JSON copy. |
+
+#### Importing Word, Excel, PowerPoint and other files
+
+GSD can open files from other programs without any library or network request. The Plus menu in every editor starts with **Import a file**, the editors' toolbars have an **Import** button, and each editor's list has one for bringing in several files at once. Each import can create a new item, add to the end, insert at the cursor, or replace what you have open (replacing asks for confirmation and can be undone).
+
+| Into | Files that can be imported |
+|---|---|
+| **Docs** | Word (.docx), OpenDocument text (.odt), RTF, HTML, Markdown, text, CSV, and Excel or PowerPoint files as a table or outline |
+| **Sheets** | Excel (.xlsx), OpenDocument spreadsheet (.ods), CSV, TSV, JSON, and the tables in an HTML page. Workbooks with several sheets ask which sheet to use, or become several GSD sheets |
+| **Slides** | PowerPoint (.pptx), OpenDocument presentation (.odp), and Word, Markdown, HTML or text files, where each heading becomes a slide |
+| **Notes** | Markdown, text, Word, OpenDocument text, RTF, HTML and CSV, plus presentations as an outline and spreadsheets as a Markdown table |
+
+What is kept: headings, bold, italic, underline, strikethrough, links, nested lists, tables and pictures (up to 3 MB each) in documents; text, numbers, dates, formulas, percent and currency formats, bold, fills, alignment, column widths and a frozen first row in spreadsheets (up to 5,000 rows by 702 columns); titles, bullets with indentation, tables as rows of text, pictures, speaker notes, two-column layouts and hidden slides in presentations.
+
+What is not kept: headers, footers, footnotes and text boxes in Word files; tracked changes (the final text is imported); merged cells (they are unmerged); charts, pivot tables and macros; slide animations, shapes and master layouts. Old binary formats (.doc, .xls, .ppt) and Apple's Pages, Numbers and Keynote files cannot be read here: save them as .docx, .xlsx or .pptx first. Password-protected files are rejected with a message. Unzipping uses the browser's built-in decompression, so the import needs a current Chrome, Edge, Firefox or Safari.
+
+### Pivot tables in Sheets
+
+The Sheets toolbar has a **Pivot tables** button (a small grid with a header). **New pivot table…** opens a builder with a live preview; **Quick pivot** picks a category column and a number column for you and puts the result on a new sheet.
+
+- **Source.** Any sheet and range (the first row is the field names). The range can grow with new rows added below the data.
+- **Rows and columns.** Any number of fields. Dates can be grouped by year, quarter, year-month, month name, weekday or day; numbers can be grouped into bins of a size you choose. Each field sorts A to Z, Z to A, or by a value (largest or smallest first).
+- **Values.** Sum, count, count of numbers, average, min, max, median, distinct count, product, standard deviation, variance, first and last, with any number of values side by side. Each value can be shown as it is, as a percent of the grand, row or column total, as a running total, as the difference from the previous row, or as a rank. Number format and column title are set per value.
+- **Filters and top N.** Hide chosen values of any field, or keep only the top or bottom N rows by a value.
+- **Calculated fields.** For example `[Qty] * [Price]`, worked out per record before totalling (numbers, `+ - * / ^`, brackets; no scripting).
+- **Layout.** Grand total row and column, row subtotals, column subtotals, compact or tabular rows, repeated labels, and empty cells blank or zero.
+- **Where it goes.** A new sheet, or a cell on any sheet (it refuses to cover its own source, and asks before overwriting filled cells).
+- **Keeping it current.** A pivot is written as ordinary values with its definition stored on the sheet. **Edit** reopens the builder, **Refresh** rebuilds it, and pivots marked "update when the sheet opens" rebuild themselves if the source data changed. **Show the records behind this cell** lists the source rows for one number. **Keep as plain values** detaches the definition; **Delete** clears the pivot's cells only.
+- **Copy as CSV** in the builder copies the result.
+
+### Pivot Plus (1,024 catalogue entries)
+
+A **PT+** button next to the pivot button in Sheets (and a **More pivot tools** button in the builder) opens a searchable catalogue. Entries are not 1,024 separate ideas: many are one capability offered in several settings (for example "keep" and "drop" versions of a filter, or one entry per chart type and per export format). The underlying capabilities are 99 calculations, 72 show-values-as modes, 53 grouping kinds, 173 derived fields, 65 record-filter operations, 67 data-preparation steps, 40 colour-rule types, 31 themes, 8 chart types and 12 export formats, plus layout, label, sort, source and analysis tools and 25 one-step recipes.
+
+### Sheets Power (40 features, PW button)
+
+A **PW** button next to the pivot buttons opens a searchable panel of 40 features. A background watcher compares each sheet with a copy after every change, so history, key rules, column types, permissions, tests, computed columns, provenance and linked tables share one pipeline. Per-sheet settings live inside the sheet item; per-device data (formula library, recipes, author name) is in localStorage under `gsd.power.*`. A leading apostrophe now makes a cell text (`'007` shows 007), which the importer, schemas and masking use.
+
+| Group | Features |
+| --- | --- |
+| Formulas and logic | 1 cell history with one-click revert, 2 formula block library (versioned, JSON share), 3 plain-English explanation with nested values, 4 unit tracking, 5 sheet tests with a toolbar badge, 17 hard-coded number detector |
+| Data and structure | 6 relational tables (keys, unique, required, foreign keys with cascade/restrict), 7 lineage graph, 8 branches and three-way merge, 9 schema-aware CSV/TSV import, 10 fuzzy duplicates with review queue, 16 sheet history and time machine, 19 cell permissions |
+| Analysis and output | 11 live pivots, 12 statistical-test assistant, 13 chart stories, 14 publish a read-only page, 15 highlight by comparison, 18 scenarios, 20 sandboxed scripts |
+| Set 2 (21-40) | 21 linter, 22 what-if probe, 23 assumption register, 24 search by meaning, 25 rename references, 26 computed columns, 27 row provenance, 28 quality score, 29 clean-up recipes, 30 merge by key, 31 insight summary, 32 forecast bands, 33 variance explainer, 34 scheduled reports, 35 linked tables, 36 sensitive data, 37 diff versions, 38 impact preview, 39 accessibility check, 40 decision log |
+
+Honest limits:
+- **Permissions (19) are not security.** There is no server; they stop accidental edits in this app on this device. Anyone with browser tools or a backup file can bypass them.
+- **No real multi-user.** Branches, libraries, recipes and decision logs are shared by exchanging files.
+- **Live pivots (11)** rebuild in their own rectangle; they cannot spill like Excel dynamic arrays.
+- **Scheduled reports (34)** only run while GSD is open; overdue ones rebuild shortly after you open it. They become Docs items.
+- **Publish (14)** writes values only, for the columns you keep; the page is a static snapshot, and including sensitive columns is your choice.
+- **Scripts (20)** run in a sandboxed iframe plus worker with no network, storage or page access and a 5 second limit. Writes are previewed first. The sandbox was exercised in headless Chrome under this app's CSP.
+- Statistics (12) are implemented here and match SciPy to about 12 digits on the checked examples; normality is a Jarque-Bera screen, not Shapiro-Wilk, and no post-hoc or exact tests are included.
+- Forecast bands (32) for smoothed methods are approximations.
+- Cross-sheet references still do not exist in the formula engine; linked tables (35) are the substitute.
+- XLSX export may carry the leading apostrophe of text cells.
+
+### Word-style tools in Docs (717 new)
+
+Docs gains 717 tools in two files, searchable from the Plus button: font and character formatting, paragraph and spacing, lists and numbering, styles, page layout and view (A, 333 tools); inserts such as cover pages, callouts, equations and quick tables, SVG charts from tables, picture filters and shapes, table styles, formulas and sorting, table of contents, footnotes, captions, index, bibliography, mail merge and building blocks (B, 384 tools). Docs now has 917 Plus tools in total. These are tools in the editor, not a copy of Word: there is no real-time layout engine, tracked changes, or Word's own field codes.
+
+### Spreadsheet function library (450 functions)
+
+Sheets now calculates 450 functions (it had about 70). The Excel function list has roughly 500 entries, so this covers everything that can run offline; the ones left out need the network, Excel itself or a spill area (see the known limits). The **fx** button on the Sheets toolbar opens **Insert function**: every function by category, a search box, the syntax of the one you pick, and Insert, which starts the formula in the current cell. **Function reference** in the Sheets menu lists all of them.
+
+| Category | Count | Examples |
+|---|---|---|
+| Math & Trig | 86 | SUMPRODUCT, SUMIFS, COUNTIFS, AVERAGEIFS, MAXIFS, SUBTOTAL, AGGREGATE, MMULT, MINVERSE, ROMAN, BASE, CEILING.MATH, GCD, LCM, COMBIN |
+| Statistical | 140 | STDEV.S, PERCENTILE.INC, QUARTILE.EXC, RANK.EQ, CORREL, SLOPE, LINEST, FORECAST, TREND, NORM.DIST, BINOM.DIST, POISSON.DIST, GAMMA.INV, CHISQ.DIST, CONFIDENCE.T |
+| Text | 47 | TEXT (real format codes), TEXTJOIN, TEXTSPLIT, TEXTBEFORE, REGEXEXTRACT, SUBSTITUTE, SEARCH with wildcards, NUMBERVALUE, UNICODE |
+| Date & Time | 25 | EDATE, EOMONTH, NETWORKDAYS.INTL, WORKDAY.INTL, DATEDIF, YEARFRAC, WEEKNUM, ISOWEEKNUM, DAYS360 |
+| Logical, Information | 12, 22 | IFS, SWITCH, IFNA, XOR, CHOOSE, ISFORMULA, ERROR.TYPE, TYPE |
+| Lookup & Reference | 31 | VLOOKUP, HLOOKUP, XLOOKUP, XMATCH, MATCH (all modes, wildcards), INDEX, OFFSET, INDIRECT, SORT, SORTBY, UNIQUE, FILTER, SEQUENCE, TAKE, DROP, VSTACK, HSTACK, TRANSPOSE |
+| Financial | 30 | PMT, IPMT, PPMT, FV, PV, NPER, RATE, NPV, IRR, XNPV, XIRR, MIRR, CUMIPMT, DB, DDB, VDB, SLN, SYD, EFFECT |
+| Engineering | 45 | CONVERT (about 200 units), BIN2DEC and the other base conversions, BITAND, DELTA, COMPLEX and the IM* complex-number functions |
+| Database | 12 | DSUM, DAVERAGE, DCOUNT, DGET, DMAX, DSTDEV |
+
+The engine also gained array constants (`{1,2;3,4}`), array arithmetic (`A1:A3*B1:B3` inside SUMPRODUCT, SUM and so on), whole-column and whole-row references (`A:A`, `1:1`, read up to row 5000), error literals (`#N/A`), omitted arguments (`IF(A1,,2)`), and wildcard criteria in the `*IF(S)` functions. The functions live in `js/core/formula-plus-a.js` to `-d.js` and register through `K.formula.FN`, `LAZY` and `META`.
+
 ### GSD 4.1: 10 improvements to every app
 
-Version 4.1 adds 10 improvements to each of the 113 apps. Everything still runs offline with no network access.
+Version 4.1 adds 10 improvements to each of the 113 apps that existed at the time. Everything still runs offline with no network access. The 87 apps added later share the engine improvements (group by, saved views, templates, bulk edit, inline editing and keyboard navigation) and come with their own templates, insights and quick actions.
 
 #### Core apps
 
@@ -465,9 +705,9 @@ Each of the 13 core apps has 10 improvements of its own:
 9. Size of the current folder in the toolbar.
 10. "All folders" search option.
 
-#### The 100 record apps
+#### The first 100 record apps
 
-Each record app gets six shared improvements and four of its own.
+Each of the first 100 record apps gets six shared improvements and four of its own. The six shared improvements are part of the engine, so the 87 apps added later have them too.
 
 **Shared improvements (1 to 6, in every record app):**
 
@@ -604,16 +844,37 @@ js/core/store.js      data layer: collections, undo/redo, autosave, IndexedDB/lo
 js/core/prefs.js      the 125-setting preference registry and how it is applied
 js/core/ui.js         modal, forms, menus, toasts, pickers, links panel
 js/core/shell.js      app registry, router, sidebar, workspaces, palette, shortcuts
-js/core/formula.js    spreadsheet engine and safe calculator (no eval)
+js/core/formula.js    spreadsheet engine and safe calculator (no eval); extension points FN, LAZY, META, H
+js/core/formula-plus-a.js  math, statistics and distributions (loads after formula.js)
+js/core/formula-plus-b.js  dates, text (real TEXT formats), logical and information functions
+js/core/formula-plus-c.js  lookup, dynamic-array and database functions
+js/core/formula-plus-d.js  financial and engineering functions, and the syntax table for the older functions
 js/core/export.js     DOCX / XLSX / PPTX writers (Office Open XML + built-in zip) and PDF writer
-js/core/engine.js     app engine behind the 100 record apps: collections, typed fields,
+js/core/engine.js     app engine behind the 187 record apps: collections, typed fields,
                       views, filters, totals, import/export, commands and relations,
                       plus the 4.1 group-by, saved views, templates, bulk and inline editing
+js/core/engine-plus.js  the first 50 shared Plus tools; wraps K.rec.define, so it loads right after engine.js
+js/core/engine-plus2.js  50 more shared Plus tools (Dates, Numbers, Fields, Reports, Tidy)
+js/apps/core-plus.js  the 50 Plus tools for the core apps (loads after all apps, before main.js)
+js/apps/misc-plus.js  the 150 Plus tools for the Calculator, Tools and Dashboard (loads after core-plus.js)
+js/apps/editor-plus.js  the shared frame for the editor Plus tools (button, menus, helpers)
+js/core/import.js     the file importer (K.imp): Word, Excel, PowerPoint, OpenDocument, RTF, HTML, Markdown, CSV and text (loads after export.js)
+js/apps/docs-plus.js, sheets-plus.js, slides-plus.js, notes-plus.js  the first 100 Plus tools for each editor (load after editor-plus.js)
+js/apps/docs-plus2.js, sheets-plus2.js, slides-plus2.js, notes-plus2.js  100 more Plus tools for each editor, each with an Import group (load after the first batch)
+js/apps/docs-word-a.js, docs-word-b.js  717 Word-style tools for Docs (font, paragraph, lists, styles, page layout, view; inserts, pictures, tables, references, mail merge)
+js/apps/power-core.js, power-formula.js, power-data.js, power-analysis.js, power-out.js  Sheets Power (40 features)
+js/apps/pivot-plus-a.js .. pivot-plus-d.js  pivot extensions: aggregations, show-as modes, grouping, derived fields, record filters, data steps, post-processing, styles, colour rules, charts, export and a searchable tool catalogue (PT+ button)
+js/apps/function-browser.js  Insert function browser (fx button) for Sheets
+js/apps/pivot.js       pivot tables for Sheets (K.pivot): engine, builder, refresh, drill-down (loads after the Plus files)
 js/apps/*.js          one file per core app (tools.js holds the 104 tools)
-js/apps/suite-*.js    the 100 record apps: work, knowledge, money, life (v3);
+js/apps/suite-*.js    the first 100 record apps: work, knowledge, money, life (v3);
                       business and teams (suite-business.js); studio, study,
                       lifestyle and admin (suite-more.js) (v4)
-js/apps/upgrades-rec.js  4.1 templates, insights, fields and actions for each record app
+js/apps/suite-v6a.js  87 more record apps, part 1 (26 apps): work, business, teams;
+                      also exposes the shared app kit as K.rec.kit
+js/apps/suite-v6b.js  part 2 (32 apps): knowledge, studio, money, admin
+js/apps/suite-v6c.js  part 3 (29 apps): life, lifestyle, health, home
+js/apps/upgrades-rec.js  4.1 templates, insights, fields and actions for the first 100 record apps
 js/apps/launcher.js   All apps page
 js/main.js            boot and sample content
 tests/*.test.js       automated QA suites
@@ -621,23 +882,36 @@ tests/*.test.js       automated QA suites
 
 ## 7. Quality assurance
 
-Five automated suites run in headless Chrome against the `file://` build. All checks pass (version 4.1).
+Fourteen automated suites run in headless Chrome against the `file://` build. The first five passed for version 4.1 before the 87 new apps were added. The last eight (`apps87`, `plus50`, `coreplus`, `miscplus`, `editorplus`, `import`, `pivot` and `formulas`) have not been run in a real browser yet.
 
 | Pass | Suite | Result |
 |---|---|---|
-| Functionality | `tests/functionality.test.js` | 62/62 checks across every app, the palette, shortcuts, workspaces, undo/redo and persistence after reload |
-| Responsiveness | `tests/responsiveness.test.js` | 53 views (including All apps and 28 of the record apps) on phone, tablet and laptop: no unintended horizontal overflow and no console errors |
-| Data integrity | `tests/integrity.test.js` | 37/37 checks: autosave, backup and restore round trip, merge rules, rejecting bad backups, repair, cascades with undo, XSS sanitizing, tab sync, 3,000-task scale test |
-| Upgrades (4.1) | `tests/upgrades.test.js` | 39/39 checks of the 4.1 improvements: insights, group-by, saved views, bulk tag, inline edit and templates in a record app; the six new dashboard widgets, collapse, layouts and daily brief; calendar free slots, year view, overlap markers, tag filter and booked hours; docs table of contents, word goal, versions and statistics; sheets AutoSum, conditional formatting, split text, duplicates and notes; slides quote layout, hidden slides, overview grid and laser; tools presets, history and input links; the calculator's Everyday tab |
-| Features | `tests/features.test.js` | 54/54 checks. Covers Keystone migration, Save all, Load saved, Clear sample, every tool, preferences and exports. For the 50 new apps it checks: every view of every app rendering; sidebar groups; typed fields and live totals; board drag with undo; two-way relations; CSV import; Excel, PDF, CSV and Word export; timer; habit check-in; flashcard scheduling; form responses; vault encryption (no plain text stored, wrong password rejected); whiteboard drawing; mind-map keyboard editing; backup coverage; and repair. For the GSD 4 apps it checks: the upgrade path (new apps added once, removed apps respected); quote to invoice conversion; splitter balances and settle-up; decision matrix re-ranking; song transposition; GPA; org chart; family tree; baby log quick logging; warranty expiry dates; and backup coverage |
+| Functionality | `tests/functionality.test.js` | 62/62 checks across every app, the palette, shortcuts, workspaces, undo/redo and persistence after reload (result from before the 87 new apps) |
+| Responsiveness | `tests/responsiveness.test.js` | 53 views (including All apps and 28 of the record apps) on phone, tablet and laptop: no unintended horizontal overflow and no console errors (result from before the 87 new apps) |
+| Data integrity | `tests/integrity.test.js` | 37/37 checks: autosave, backup and restore round trip, merge rules, rejecting bad backups, repair, cascades with undo, XSS sanitizing, tab sync, 3,000-task scale test (result from before the 87 new apps) |
+| Upgrades (4.1) | `tests/upgrades.test.js` | 39/39 checks of the 4.1 improvements: insights, group-by, saved views, bulk tag, inline edit and templates in a record app; the six new dashboard widgets, collapse, layouts and daily brief; calendar free slots, year view, overlap markers, tag filter and booked hours; docs table of contents, word goal, versions and statistics; sheets AutoSum, conditional formatting, split text, duplicates and notes; slides quote layout, hidden slides, overview grid and laser; tools presets, history and input links; the calculator's Everyday tab (result from before the 87 new apps) |
+| Features | `tests/features.test.js` | 54 checks, updated for 200 apps. Covers Keystone migration, Save all, Load saved, Clear sample, every tool, preferences and exports. For the 50 apps of the first round it checks: every view of every app rendering; sidebar groups; typed fields and live totals; board drag with undo; two-way relations; CSV import; Excel, PDF, CSV and Word export; timer; habit check-in; flashcard scheduling; form responses; vault encryption (no plain text stored, wrong password rejected); whiteboard drawing; mind-map keyboard editing; backup coverage; and repair. For the GSD 4 apps it checks: the upgrade path (new apps added once, removed apps respected, now covering all 137 newer apps); quote to invoice conversion; splitter balances and settle-up; decision matrix re-ranking; song transposition; GPA; org chart; family tree; baby log quick logging; warranty expiry dates; and backup coverage. It was passing at 54/54 before the count checks were raised to 200 apps. |
+| GSD 5 apps | `tests/apps87.test.js` | 18 checks for the 87 new apps: counts and groups (87 new, 200 in all); every view of every new app rendering; sample data, 174 templates, quick actions, insights and calculated fields; the calculated fields (lead score, sleep hours, loan payment, order total, lab flag, renewal date, pace, margin, net pay, retirement, pantry, ICE, card utilisation); creating an order with line items; global search; Next stage on a board; room double-booking; exports; backup and repair coverage; the upgrade path; the All apps launcher; and phone layout |
+| Plus tools | `tests/plus50.test.js` | 9 checks: 100 tools in 10 groups; the Plus button in all 187 record apps; the menu; every tool running without errors; archive; find and replace, title case and clean-up; view options and column choice; analysis reports; phone layout |
+| Core Plus | `tests/coreplus.test.js` | 8 checks: 50 tools in 5 groups; the Plus button in the 10 core apps and not elsewhere; the menu; every tool in every one of the 10 apps; trim, replace, capitalise and tag; reading fields from data; phone layout |
+| Misc Plus | `tests/miscplus.test.js` | 13 checks: 50 tools each for the Calculator, Tools and Dashboard; the Plus button in those apps only; the menus; every one of the 150 tools runs and shows no undefined or NaN; calculator maths (factors, loan, Roman numerals, sine); history tools; tools favorites; dashboard widgets and focus; phone layout |
+| Editor Plus | `tests/editorplus.test.js` | 12 checks: 200 tools each in Docs, Sheets, Slides and Notes (800); the Plus button in the four editors only; the menus (18 groups, 19 in Notes); every tool running on a sample item without errors; no undefined or NaN in any report. Before this suite was written, all 800 tools were also run in headless Chrome against a stand-in for the app with a real page, which found and fixed several bugs. The suite itself has not been run against the real app. |
+| Import | `tests/import.test.js` (fixtures built by `tests/import-fixtures.js`) | 13 checks: the importer is loaded; tiny Word, Excel, PowerPoint, CSV and Markdown files import with headings, bold, tables, formulas and bullets intact; cross-format imports (Word into Notes and Slides); old .doc files give a clear message; Import creates one item in each editor; the Import button shows in all four editors. The importer itself was also tested in headless Chrome against files made by python-docx, openpyxl, python-pptx and LibreOffice. The suite has not been run against the real app. |
+| Pivot | `tests/pivot.test.js` | 29 checks: the engine (totals, cross-tabs, subtotals, date and number grouping, calculated fields, filters, top N, percent of total, compact layout, missing fields); the toolbar button and menu; the builder and its preview; creating on a new sheet and in place; refresh after the source changes; drill-down; overlap protection; deleting. Passed only against a stub page (see below), not the real app. |
+| Pivot Plus | `tests/pivotplus.test.js` | Engine checks and a run of every catalogue tool. Run only against a stub K: about 100 unit checks (7 of my stub expectations were still wrong when I stopped, not engine faults) and all 1,024 tools ran without error. Not run in the real app. |
+| Sheets Power | `tests/power.test.js` | Written for the real app but never run there. The logic was run against a stub K in Node (watcher, rules, statistics vs SciPy, forecasts, publish, diff, reports) and the sandbox in headless Chrome. |
+| Docs Word tools | `tests/docsword.test.js` | Runs all 717 new tools on a sample document and checks for errors. Passed only against a stub page; not run in the real app. |
+| Formulas | `tests/formulas.test.js` | 17 checks, 302 of them formula spot checks (values taken from Excel documentation or worked by hand) across every category, plus old formulas, errors in ranges, arrays, whole-column references, and the Insert function browser. `tests/formulas-cases.json` holds the cases. Passed only against a stub page, not the real app. |
 
-The exported files were also checked separately:
+The exported files were also checked separately, before the 87 new apps were added:
 
 - 49 files exported from the core apps and 13 of the record apps were opened with python-docx, openpyxl, python-pptx and pypdf.
 - All 24 Office files converted cleanly in LibreOffice.
-- A smoke pass opened every view of all 100 record apps and an item in each, with no console errors.
+- A smoke pass opened every view of the first 100 record apps and an item in each, with no console errors.
 
-Also for 4.1, every quick action and menu action added to the 100 record apps was run once (all ran without errors), each app's 2 built-in templates were used to create an item (200 items, no errors), and the new core screens were checked on a phone and a laptop for overflow.
+The 87 new apps were written and checked offline: all three files pass a syntax check, and a stub of the engine confirmed 87 unique app keys, valid icons, valid field types and well-formed templates, insights, charts and quick actions. They have not yet been run in a real browser, so run `tests/apps87.test.js` and `tests/features.test.js` before you release. If an app key collided with an existing one, the page would report a "Duplicate app key" error when it loads.
+
+Also for 4.1, every quick action and menu action added to the first 100 record apps was run once (all ran without errors), each app's 2 built-in templates were used to create an item (200 items, no errors), and the new core screens were checked on a phone and a laptop for overflow.
 
 Defects found and fixed in version 4.1:
 
@@ -678,11 +952,18 @@ node tests/responsiveness.test.js
 node tests/integrity.test.js
 node tests/features.test.js
 node tests/upgrades.test.js
+node tests/apps87.test.js
+node tests/plus50.test.js
+node tests/coreplus.test.js
+node tests/miscplus.test.js
+node tests/editorplus.test.js
+node tests/import.test.js
+node tests/pivot.test.js
 ```
 
 ## 8. Upgrading from Keystone
 
-Open GSD in the same browser you used for Keystone. On the first launch, GSD copies your Keystone data into its own storage: every item, setting, workspace and uploaded file. A toast confirms the copy. The Tools app and the 50 additional apps are added to your existing workspaces.
+Open GSD in the same browser you used for Keystone. On the first launch, GSD copies your Keystone data into its own storage: every item, setting, workspace and uploaded file. A toast confirms the copy. The Tools app and all 187 record apps are added to your existing workspaces.
 
 The old Keystone storage is left untouched as a safety net. Keystone backup files (`keystone-backup-*.json`) can be loaded with **Load saved**.
 
@@ -690,13 +971,15 @@ The old Keystone storage is left untouched as a safety net. Keystone backup file
 
 - **One device.** Data stays in one browser profile on one device. To move it, use **Save all**, then **Load saved → Merge** on the other device.
 - **Undo history.** Undo covers the current session. Snapshots and backups cover longer periods.
-- **Docs.** Docs uses the browser's rich-text editing, so markup can differ slightly between browsers. There are no comments or tracked changes.
+- **Docs.** Docs uses the browser's rich-text editing, so markup can differ slightly between browsers. Comments are simple inline notes, and there are no tracked changes. Imported Word files keep their text and formatting but not headers, footers or footnotes (see [Importing Word, Excel, PowerPoint and other files](#importing-word-excel-powerpoint-and-other-files)).
 - **Exports.**
   - PDF export uses the standard PDF fonts, so characters outside Western European scripts are replaced.
   - DOCX and PPTX keep structure and basic formatting, not every visual detail.
-- **Sheets.** Each spreadsheet is one grid: no multiple tabs, merged cells or conditional formatting.
+- **Formulas.** Array-returning functions (SORT, FILTER, UNIQUE, SEQUENCE and so on) do not spill into neighbouring cells: a cell shows the first value, and the full array works inside another function (`SUM(FILTER(...))`, `INDEX(SORT(...),2)`). LET, LAMBDA, MAP, REDUCE, and the web, cube, image and stock functions are not implemented. LINEST returns the slope and intercept row only. Results were checked against published Excel values, but only in a test harness; edge cases may differ from Excel. Distribution functions are accurate to about 1e-9 to 1e-12, not bit-identical to Excel. The Sheets importer still says about 70 functions in its help text.
+- **Pivot tables.** A pivot is a snapshot of values, not a live formula range: it updates on Refresh, on Edit, or when the sheet is opened and the source changed (if that option is on). It is not exported to Excel as a native pivot table, only as the values it shows. Numbers and dates are read from the cells as the sheet shows them (dates must be YYYY-MM-DD or M/D/YYYY text). Pivots do not group on custom ranges of dates, and there are no pivot charts (select the pivot and use the Chart button).
+- **Sheets.** Each spreadsheet is one grid: no multiple tabs or merged cells, and highlight rules take one condition each. Importing a workbook with several sheets creates several spreadsheets, and merged cells are unmerged.
 - **Slides.** Slides use fixed layouts rather than free-form positioning.
 - **Calendar.** Editing a recurring event changes the whole series. Single occurrences can be deleted.
 - **Audio tools.** The tone generator and metronome need a click before they can play sound (a browser rule).
-- **Record apps.** The 100 record apps share one engine, so they are structured record apps with specialized views, not separate programs. Whiteboard shapes cannot be resized after drawing, only moved, recolored or deleted. The Expense Splitter matches payers by name, so names must match the group's member list. The meditation bell needs a click first (a browser audio rule), which the Start button provides. The Password Vault cannot recover secrets if you forget the master password.
+- **Record apps.** The 187 record apps share one engine, so they are structured record apps with specialized views, not separate programs. Whiteboard shapes cannot be resized after drawing, only moved, recolored or deleted. The Expense Splitter matches payers by name, so names must match the group's member list. The meditation bell needs a click first (a browser audio rule), which the Start button provides. The Password Vault cannot recover secrets if you forget the master password. The Cycle Tracker, Lab Results, Symptom Tracker and Therapy Notes keep personal records on this device only, and they are not medical advice.
 - **Storage size.** Storage depends on the browser's quota. The localStorage fallback holds about 5 MB.

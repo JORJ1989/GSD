@@ -1,8 +1,11 @@
 /* Spreadsheet formula engine: tokenizer, parser, evaluator with dependency-safe recursion and cycle detection.
-   Also exposes a safe arithmetic evaluator for the calculator. No eval/Function is used. */
+   Also exposes a safe arithmetic evaluator for the calculator. No eval/Function is used.
+   Extension points used by formula-plus-*.js: F.FN (eager functions), F.LAZY (functions that receive unevaluated
+   arguments), F.H (helpers), F.META (function catalogue), F.cur() (address being evaluated). */
 (function () {
   'use strict';
   const F = (K.formula = {});
+  const MAXROW = 5000;
 
   F.colName = (c) => { let s = ''; c++; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
   F.colIndex = (s) => { let n = 0; for (const ch of s.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
@@ -12,6 +15,28 @@
   class FErr { constructor(code) { this.code = code; } toString() { return this.code; } }
   F.Err = FErr;
   const err = (c) => new FErr(c);
+  let CUR = null;
+  F.cur = () => CUR;
+
+  function arrayConst(body) {
+    const rows = [];
+    let cur = [], i = 0;
+    const flush = () => { rows.push(cur); cur = []; };
+    while (i < body.length) {
+      const c = body[i];
+      if (/\s/.test(c)) { i++; continue; }
+      if (c === ',') { i++; continue; }
+      if (c === ';') { flush(); i++; continue; }
+      if (c === '"') { let s = ''; i++; while (i < body.length && !(body[i] === '"' && body[i + 1] !== '"')) { if (body[i] === '"') { s += '"'; i += 2; continue; } s += body[i++]; } i++; cur.push(s); continue; }
+      const m = /^(-?\d+\.?\d*(?:[eE][+-]?\d+)?|-?\.\d+|TRUE|FALSE|#[A-Z/0!?]+)/i.exec(body.slice(i));
+      if (!m) throw err('#ERROR!');
+      const t = m[1].toUpperCase();
+      cur.push(t === 'TRUE' ? true : t === 'FALSE' ? false : t[0] === '#' ? err(t) : parseFloat(t));
+      i += m[1].length;
+    }
+    if (cur.length || !rows.length) flush();
+    return rows;
+  }
 
   function tokenize(src) {
     const t = [];
@@ -25,13 +50,24 @@
         if (src[i] !== '"') throw err('#ERROR!');
         i++; t.push({ t: 'str', v: s }); continue;
       }
+      if (c === '{') {
+        const j = src.indexOf('}', i);
+        if (j < 0) throw err('#ERROR!');
+        t.push({ t: 'arr', v: arrayConst(src.slice(i + 1, j)) }); i = j + 1; continue;
+      }
       const num = /^(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)/.exec(src.slice(i));
-      if (num) { t.push({ t: 'num', v: parseFloat(num[1]) }); i += num[1].length; continue; }
+      if (num && !/^\d+:\d+/.test(src.slice(i))) { t.push({ t: 'num', v: parseFloat(num[1]) }); i += num[1].length; continue; }
       const ref = /^(\$?[A-Za-z]{1,3}\$?\d+)(?::(\$?[A-Za-z]{1,3}\$?\d+))?/.exec(src.slice(i));
       if (ref && !/^[A-Za-z_(]/.test(src.slice(i + ref[0].length))) {
         t.push(ref[2] ? { t: 'range', a: ref[1], b: ref[2] } : { t: 'ref', v: ref[1] });
         i += ref[0].length; continue;
       }
+      const colr = /^(\$?[A-Za-z]{1,3}):(\$?[A-Za-z]{1,3})(?![A-Za-z0-9_(.])/.exec(src.slice(i));
+      if (colr) { t.push({ t: 'range', a: colr[1].replace('$', '') + '1', b: colr[2].replace('$', '') + MAXROW }); i += colr[0].length; continue; }
+      const rowr = /^\$?(\d+):\$?(\d+)(?![A-Za-z0-9_(.])/.exec(src.slice(i));
+      if (rowr) { t.push({ t: 'range', a: 'A' + rowr[1], b: 'ZZ' + rowr[2] }); i += rowr[0].length; continue; }
+      const err7 = /^#(?:N\/A|NAME\?|VALUE!|REF!|DIV\/0!|NUM!|NULL!)/i.exec(src.slice(i));
+      if (err7) { t.push({ t: 'err', v: err7[0].toUpperCase() }); i += err7[0].length; continue; }
       const id = /^[A-Za-z_][A-Za-z0-9_.]*/.exec(src.slice(i));
       if (id) { t.push({ t: 'id', v: id[0].toUpperCase() }); i += id[0].length; continue; }
       const op2 = src.slice(i, i + 2);
@@ -54,6 +90,8 @@
       if (!tk) throw err('#ERROR!');
       if (tk.t === 'num') return { k: 'num', v: tk.v };
       if (tk.t === 'str') return { k: 'str', v: tk.v };
+      if (tk.t === 'arr') return { k: 'arr', v: tk.v };
+      if (tk.t === 'err') return { k: 'err', v: tk.v };
       if (tk.t === 'ref') return { k: 'ref', v: tk.v };
       if (tk.t === 'range') return { k: 'range', a: tk.a, b: tk.b };
       if (tk.t === 'op' && (tk.v === '-' || tk.v === '+')) return { k: 'neg', s: tk.v === '-', e: expr(5) };
@@ -64,7 +102,7 @@
           const args = [];
           if (peek() && peek().t === ')') { next(); return { k: 'fn', n: tk.v, args }; }
           for (;;) {
-            args.push(expr(0));
+            if (peek() && (peek().t === ',' || peek().t === ')')) args.push({ k: 'miss' }); else args.push(expr(0));
             const s = next();
             if (!s) throw err('#ERROR!');
             if (s.t === ')') break;
@@ -106,28 +144,36 @@
     if (v === null || v === undefined || v === '') return 0;
     if (typeof v === 'boolean') return v ? 1 : 0;
     if (typeof v === 'number') return v;
+    if (Array.isArray(v)) return toNum(v.flat(Infinity)[0]);
     const n = Number(String(v).replace(/,/g, ''));
     if (isNaN(n)) throw err('#VALUE!');
     return n;
   };
-  const toStr = (v) => { if (isErr(v)) throw v; if (v === null || v === undefined) return ''; if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE'; return String(v); };
-  const toBool = (v) => { if (isErr(v)) throw v; if (typeof v === 'string') { if (v.toUpperCase() === 'TRUE') return true; if (v.toUpperCase() === 'FALSE') return false; } return !!toNum(v); };
+  const toStr = (v) => { if (isErr(v)) throw v; if (Array.isArray(v)) return toStr(v.flat(Infinity)[0]); if (v === null || v === undefined) return ''; if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE'; return String(v); };
+  const toBool = (v) => { if (isErr(v)) throw v; if (Array.isArray(v)) return toBool(v.flat(Infinity)[0]); if (typeof v === 'string') { if (v.toUpperCase() === 'TRUE') return true; if (v.toUpperCase() === 'FALSE') return false; } return !!toNum(v); };
   const flat = (args) => args.flat(Infinity);
   const nums = (args) => flat(args).filter((v) => { if (isErr(v)) throw v; return typeof v === 'number'; });
   const fact = (n) => { n = Math.floor(n); if (n < 0) throw err('#NUM!'); let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; };
   const matchCrit = (crit) => {
-    const m = /^(<=|>=|<>|=|<|>)?(.*)$/.exec(String(crit));
+    const m = /^(<=|>=|<>|=|<|>)?([^]*)$/.exec(typeof crit === 'string' ? crit : String(crit));
     const op = m[1] || '=';
     const rhs = m[2];
     const rn = Number(rhs);
+    const wild = /[*?~]/.test(rhs) && (op === '=' || op === '<>');
+    const rx = wild ? new RegExp('^' + rhs.replace(/~([*?~])/g, '\u0001$1\u0002').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^]*').replace(/\?/g, '[^]').replace(/\u0001(.)\u0002/g, (x, ch) => '\\' + ch) + '$', 'i') : null;
     return (v) => {
+      if (isErr(v)) return false;
       const isN = rhs !== '' && !isNaN(rn) && typeof v === 'number';
+      if (rx && typeof v === 'string') { const hit = rx.test(v); return op === '=' ? hit : !hit; }
+      if (rhs === '' && op === '=') return v === '' || v == null;
+      if (rhs === '' && op === '<>') return !(v === '' || v == null);
       const a = isN ? v : String(v == null ? '' : v).toLowerCase();
       const b = isN ? rn : rhs.toLowerCase();
       switch (op) { case '=': return a == b; case '<>': return a != b; case '<': return a < b; case '>': return a > b; case '<=': return a <= b; case '>=': return a >= b; }
       return false;
     };
   };
+  F.matchCrit = matchCrit;
 
   const FN = {
     SUM: (a) => nums(a).reduce((s, x) => s + x, 0),
@@ -204,7 +250,27 @@
     MATCH: ([key, range]) => { const i = flat([range]).findIndex((v) => String(v).toLowerCase() === String(key).toLowerCase()); if (i < 0) throw err('#N/A'); return i + 1; },
     ISNUMBER: ([x]) => typeof x === 'number', ISBLANK: ([x]) => x === '' || x == null, ISERROR: () => false, ISTEXT: ([x]) => typeof x === 'string' && x !== ''
   };
+  const LAZY = {};
+  F.FN = FN;
+  F.LAZY = LAZY;
+  F.META = {};
+  F.H = { err, isErr, toNum, toStr, toBool, flat, nums, fact, matchCrit, FErr };
   F.FUNCTIONS = Object.keys(FN).sort();
+  F.refreshFunctions = () => { F.FUNCTIONS = Array.from(new Set(Object.keys(FN).concat(Object.keys(LAZY)))).sort(); return F.FUNCTIONS; };
+
+  /* element-wise operation when either side is an array (rows x cols) */
+  const bcast = (l, r, f) => {
+    const la = Array.isArray(l), ra = Array.isArray(r);
+    if (!la && !ra) return f(l, r);
+    const A = la ? l : [[l]], B = ra ? r : [[r]];
+    const rows = Math.max(A.length, B.length), cols = Math.max(A[0].length, B[0].length);
+    const pick = (M, i, j) => { const row = M.length === 1 ? M[0] : M[i]; if (!row) return err('#N/A'); const v = row.length === 1 ? row[0] : row[j]; return v === undefined ? err('#N/A') : v; };
+    const out = [];
+    for (let i = 0; i < rows; i++) { const row = []; for (let j = 0; j < cols; j++) { try { const a = pick(A, i, j), b = pick(B, i, j); row.push(f(a, b)); } catch (e) { if (isErr(e)) row.push(e); else throw e; } } out.push(row); }
+    return out;
+  };
+  const mapArr = (v, f) => (Array.isArray(v) ? v.map((row) => row.map((x) => { try { return f(x); } catch (e) { if (isErr(e)) return e; throw e; } })) : f(v));
+  F.H.bcast = bcast; F.H.mapArr = mapArr;
 
   /* Evaluate a sheet. cells: {A1: raw}. Returns {get(addr)-> value} with memoized values. */
   F.evaluator = (cells) => {
@@ -220,6 +286,7 @@
       if (raw === undefined || raw === null || raw === '') v = '';
       else if (typeof raw === 'string' && raw[0] === '=') {
         visiting.add(a);
+        const prevCur = CUR; CUR = a;
         try {
           let ast = astCache.get(raw);
           if (!ast) { ast = parse(tokenize(raw.slice(1))); astCache.set(raw, ast); }
@@ -227,6 +294,7 @@
           if (Array.isArray(v)) v = flat([v])[0] ?? '';
           if (typeof v === 'number' && !isFinite(v)) v = err('#NUM!');
         } catch (e) { v = isErr(e) ? e : err('#ERROR!'); }
+        CUR = prevCur;
         visiting.delete(a);
       } else v = literal(raw);
       cache.set(a, v);
@@ -241,36 +309,44 @@
       for (let r = r0; r <= r1; r++) { const row = []; for (let c = c0; c <= c1; c++) { const v = valueOf(F.addr(r, c)); if (isErr(v) && v.code === '#CIRC!') throw v; row.push(v); } out.push(row); }
       return out;
     };
+    const ctx = { valueOf, range, cells, cur: () => CUR };
     function ev(n) {
       switch (n.k) {
-        case 'num': case 'str': case 'bool': return n.v;
+        case 'num': case 'str': case 'bool': case 'arr': return n.v;
+        case 'miss': return undefined;
+        case 'err': throw err(n.v);
         case 'ref': { const v = valueOf(n.v); if (isErr(v)) throw v; return v; }
         case 'range': return range(n.a, n.b);
         case 'name': throw err('#NAME?');
-        case 'neg': { const v = toNum(ev(n.e)); return n.s ? -v : v; }
-        case 'pct': return toNum(ev(n.e)) / 100;
-        case 'fact': return fact(toNum(ev(n.e)));
+        case 'neg': { const v = ev(n.e); return mapArr(v, (x) => (n.s ? -toNum(x) : toNum(x))); }
+        case 'pct': return mapArr(ev(n.e), (x) => toNum(x) / 100);
+        case 'fact': return mapArr(ev(n.e), (x) => fact(toNum(x)));
         case 'bin': {
           const l = ev(n.l), r = ev(n.r);
-          switch (n.o) {
-            case '+': return toNum(l) + toNum(r);
-            case '-': return toNum(l) - toNum(r);
-            case '*': return toNum(l) * toNum(r);
-            case '/': { const d = toNum(r); if (d === 0) throw err('#DIV/0!'); return toNum(l) / d; }
-            case '^': return toNum(l) ** toNum(r);
-            case '&': return toStr(l) + toStr(r);
-            default: {
-              const both = typeof l === 'number' && typeof r === 'number';
-              const a = both ? l : toStr(l).toLowerCase(), b = both ? r : toStr(r).toLowerCase();
-              switch (n.o) { case '=': return a === b; case '<>': return a !== b; case '<': return a < b; case '>': return a > b; case '<=': return a <= b; case '>=': return a >= b; }
+          const one = (l, r) => {
+            switch (n.o) {
+              case '+': return toNum(l) + toNum(r);
+              case '-': return toNum(l) - toNum(r);
+              case '*': return toNum(l) * toNum(r);
+              case '/': { const d = toNum(r); if (d === 0) throw err('#DIV/0!'); return toNum(l) / d; }
+              case '^': return toNum(l) ** toNum(r);
+              case '&': return toStr(l) + toStr(r);
+              default: {
+                const both = typeof l === 'number' && typeof r === 'number';
+                const a = both ? l : toStr(l).toLowerCase(), b = both ? r : toStr(r).toLowerCase();
+                switch (n.o) { case '=': return a === b; case '<>': return a !== b; case '<': return a < b; case '>': return a > b; case '<=': return a <= b; case '>=': return a >= b; }
+              }
             }
-          }
-          throw err('#ERROR!');
+            throw err('#ERROR!');
+          };
+          return bcast(l, r, one);
         }
         case 'fn': {
           if (n.n === 'IFERROR') { try { const v = ev(n.args[0]); return v; } catch (e) { if (isErr(e)) return n.args[1] ? ev(n.args[1]) : ''; throw e; } }
           if (n.n === 'ISERROR') { try { ev(n.args[0]); return false; } catch (e) { if (isErr(e)) return true; throw e; } }
-          if (n.n === 'IF') { const c = toBool(ev(n.args[0])); return c ? (n.args[1] ? ev(n.args[1]) : true) : (n.args[2] ? ev(n.args[2]) : false); }
+          if (n.n === 'IF') { const c = toBool(ev(n.args[0])); const pick = c ? n.args[1] : n.args[2]; if (!pick) return c; if (pick.k === 'miss') return 0; return ev(pick); }
+          const lz = LAZY[n.n];
+          if (lz) return lz(n.args, ev, ctx);
           const f = FN[n.n];
           if (!f) throw err('#NAME?');
           return f(n.args.map(ev));
@@ -283,6 +359,7 @@
   function literal(raw) {
     if (typeof raw === 'number') return raw;
     const s = String(raw);
+    if (s.charCodeAt(0) === 39) return s.slice(1); /* a leading apostrophe makes the cell text, as in Excel: '007 shows 007 */
     const t = s.trim();
     if (/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(t)) return parseFloat(t);
     if (/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) return parseFloat(t.replace(/,/g, ''));

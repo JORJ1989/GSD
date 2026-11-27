@@ -1,0 +1,30 @@
+// QA pass 16: Sheets Power (40 features: history, relations, schema, permissions, tests, lineage, branches, stats, forecast, publish, sandbox...)
+const path = require('path');
+const APP_URL = process.env.APP_URL || 'file://' + path.resolve(__dirname, '..', 'index.html').replace(/\\/g, '/');
+const { chromium } = require('playwright');
+const ok = (n, c, extra = '') => console.log((c ? 'PASS ' : 'FAIL ') + n + (extra ? ' :: ' + extra : ''));
+(async () => {
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage(); const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto(APP_URL); await page.waitForTimeout(1500);
+  const ev = (fn, arg) => page.evaluate(fn, arg);
+  ok('power: 40 features registered', await ev(() => { const n = K.power.features.map((f) => f.n).sort((a, b) => a - b); return n.length === 40 && n.every((x, i) => x === i + 1); }));
+  await ev(() => { const s = K.db.create('sheets', { title: 'PW', cells: { A1: 'ID', B1: 'Qty', C1: 'Price', A2: '1', B2: '2', C2: '5', D2: '=B2*C2*1.0825' }, fmt: {}, colW: {}, rows: 30, cols: 8 }); window.__s = s.id; K.power.snap(s); });
+  const sid = () => page.evaluate(() => window.__s);
+  await ev(() => { const s = K.db.get('sheets', __s); K.db.update('sheets', __s, { cells: Object.assign({}, s.cells, { B2: '9' }) }); });
+  await page.waitForTimeout(200);
+  ok('history: a user edit is logged', await ev(() => (K.db.get('sheets', __s).hist || []).some((h) => h.a === 'B2' && h.f === '2' && h.v === '9')));
+  ok('explain: describes a formula', await ev(() => /times/.test(K.power.explain('=B2*C2', K.db.get('sheets', __s).cells).sentence)));
+  ok('hard-coded: finds 1.0825', await ev(() => K.power.hardcodes(K.db.get('sheets', __s), [0, 1, 2]).some((x) => x.v === 1.0825)));
+  ok('lint + classify run', await ev(() => Array.isArray(K.power.lint(K.db.get('sheets', __s))) && K.power.classify('=(B2-A2)/A2').includes('growth')));
+  ok('stats match known values', await ev(() => { const T = K.power.stats.tests; return Math.abs(T.mwu([1, 2, 3, 4, 5], [6, 7, 8, 9, 10]).p - 0.012186) < 1e-4 && Math.abs(T.paired([8, 7, 6, 9, 10, 5], [7, 6, 6, 7, 8, 4]).p - 0.012677) < 1e-4; }));
+  ok('forecast: linear bands bracket the forecast', await ev(() => { const r = K.power.forecast([10, 12, 13, 15, 16, 18, 19, 21], 3, 'linear', 0, 95); return r.fc.every((f, i) => r.lo[i] < f && f < r.hi[i]); }));
+  ok('publish: strips formulas and sensitive columns', await ev(() => { const s = K.db.get('sheets', __s); s.sensitive = { cols: { A: true } }; const h = K.power.buildPublish(s, { range: 'A1:D2', title: 'x' }); return !h.includes('B2*C2') && h.includes('<table'); }));
+  const sb = await ev(async () => { const r = await K.power.runScript(K.db.get('sheets', __s), "sheet.set('F1', sheet.value('B2')*2); try{await fetch('http://example.com')}catch(e){log('blocked')}", 4000); return r; });
+  ok('sandbox: script runs and network is blocked', sb.ok && sb.writes.F1 === '18' && sb.logs.includes('blocked'), JSON.stringify(sb));
+  const loop = await ev(async () => (await K.power.runScript(K.db.get('sheets', __s), 'while(true){}', 1500)).ok);
+  ok('sandbox: an endless loop is stopped', loop === false);
+  ok('page errors: none', errs.length === 0, errs.join('; '));
+  await browser.close();
+})();
