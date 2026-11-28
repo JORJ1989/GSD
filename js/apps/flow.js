@@ -31,7 +31,7 @@
   const onChange = (ev, b, c) => {
     if (running || depth > 2) return;
     let col, kind, it;
-    if (ev && typeof ev === 'object') { col = ev.col || ev.collection || ev.type; kind = ev.kind || ev.action || ev.op || ev.event; it = ev.item || ev.data || ev.value; if (!it && ev.id) { try { it = K.db.get(col, ev.id); } catch (e) { /* ignore */ } } }
+    if (ev && typeof ev === 'object') { col = ev.col || ev.collection || ev.type; if (ev.silent || ev.type === 'status' || ev.type === 'settings' || ev.type === 'history' || ev.type === 'reload') return; kind = ev.kind || ev.action || ev.op || ev.event || ev.type; it = ev.item || ev.data || ev.value; if (!it && ev.id) { try { it = K.db.get(col, ev.id); } catch (e) { /* ignore */ } } }
     else { kind = ev; col = b; it = c; }
     if (!col || !it || typeof it !== 'object') return;
     kind = /creat|add|insert/i.test(kind || '') ? 'create' : /updat|change|edit/i.test(kind || '') ? 'update' : /remov|delet/i.test(kind || '') ? 'remove' : '';
@@ -43,7 +43,7 @@
     });
   };
   let hooked = false;
-  const hook = () => { if (hooked || !K.db.on) return; hooked = true; try { K.db.on('change', onChange); } catch (e) { try { K.db.on(onChange); } catch (x) { hooked = false; } } };
+  const hook = () => { if (hooked || !K.db.on) return; hooked = true; try { K.db.on(onChange); } catch (e) { hooked = false; } };
   hook();
   gx.flow = { rules: getRules, run: onChange, OPS };
 

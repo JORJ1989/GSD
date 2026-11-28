@@ -59,8 +59,17 @@
 .vw-sc{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;color:#16181d;pointer-events:none;overflow:hidden;text-align:left}
 .vw-doc{padding:48px 56px;font:15px/1.5 system-ui,sans-serif}
 .vw-doc h1{font-size:30px}.vw-doc h2{font-size:22px}.vw-doc h3{font-size:18px}
-.vw-pv{position:absolute;right:6px;top:6px;opacity:0;background:var(--surface);border:1px solid var(--line);padding:2px 8px;font-size:12px;cursor:pointer;z-index:2}
-.vw-it:hover .vw-pv,.vw-it:focus-within .vw-pv{opacity:1}
+.vw-pv,.vw-fav{position:absolute;top:8px;width:28px;height:28px;display:grid;place-items:center;padding:0;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 92%,transparent);color:var(--text-2);cursor:pointer;z-index:2;border-radius:999px;box-shadow:0 1px 3px rgba(0,0,0,.12);opacity:0;transition:opacity .12s,transform .12s;font-size:15px;line-height:1}
+.vw-pv{right:8px}.vw-pv svg{width:15px;height:15px}
+.vw-fav{left:8px}
+.vw-fav.on{opacity:1;color:#e0a100}
+.vw-pv:hover,.vw-fav:hover{color:var(--accent);transform:scale(1.08)}
+.vw-it:hover .vw-pv,.vw-it:focus-within .vw-pv,.vw-it:hover .vw-fav,.vw-it:focus-within .vw-fav{opacity:1}
+.vw-list .vw-pv,.vw-list .vw-fav,.vw-compact .vw-pv,.vw-compact .vw-fav{position:static;opacity:.55;flex:none;box-shadow:none}
+.vw-list .vw-fav.on,.vw-compact .vw-fav.on{opacity:1}
+.vw-compact .vw-pv,.vw-compact .vw-fav{width:22px;height:22px;font-size:12px}
+@media (hover:none){.vw-pv,.vw-fav{opacity:1}}
+.vw-blank{font-size:2.4em;font-weight:300;color:var(--accent);background:var(--surface);width:100%;height:100%;display:grid;place-items:center}
 .vw-car{display:flex;align-items:center;gap:6px}
 .vw-car-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:4px 2px 10px;flex:1}
 .vw-car-track .vw-card{flex:0 0 min(300px,80%);scroll-snap-align:start}
@@ -72,10 +81,22 @@
 .vw-grp{margin:0 0 16px}
 .vw-grp>h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-2)}
 .vw-empty{padding:24px;text-align:center;color:var(--text-3)}
-.vw-home{margin:0 0 18px;border:1px solid var(--line);background:var(--surface);padding:12px 14px}
-.vw-home>.vw-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.vw-home{margin:0 0 18px;border:1px solid var(--line);background:var(--surface);padding:14px 16px}
+.vw-home>.vw-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.vw-home-ic{width:34px;height:34px;display:grid;place-items:center;background:var(--sel);color:var(--accent);flex:none}
+.vw-home-tt{display:flex;flex-direction:column;line-height:1.25}
 .vw-home>.vw-head b{font-size:15px}
-.vw-home .vw-body{max-height:560px;overflow:auto;padding:2px}
+.vw-home .vw-body{max-height:min(68vh,720px);overflow-y:auto;overflow-x:hidden;padding:4px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.vw-home .vw-it{cursor:pointer}
+.vw-search{display:flex;align-items:center;gap:6px;flex:1 1 220px;max-width:340px;height:32px;padding:0 10px;border:1px solid var(--line-2);background:var(--surface)}
+.vw-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.vw-search svg{width:15px;height:15px;color:var(--text-3);flex:none}
+.vw-search input{border:0;outline:0;background:none;flex:1;min-width:0;height:100%;color:var(--text)}
+.vw-bar select{height:32px}
+.vw-hint{margin:8px 2px 0;font-size:12px;color:var(--text-3)}
+.vw-home.closed .vw-hint{display:none}
+.vw-home-landing{margin:0}
+.ld>.vw-home{margin:0}
 .vw-home.closed .vw-body,.vw-home.closed .vw-bar{display:none}
 .vw-home.closed .vw-head{margin:0}
 .vw-pop{min-height:200px}
@@ -104,7 +125,8 @@
     const th = el.querySelector('.vw-th');
     if (th) { if (o.thumb) lazy(th, (x) => o.thumb(it, x)); else defThumb(o, it, th); }
     if (!link && o.open) { const go = () => o.open(it); el.addEventListener('click', go); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); }
-    if (o.preview) { const b = document.createElement('button'); b.type = 'button'; b.className = 'vw-pv'; b.textContent = 'Preview'; b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); o.preview(it); }); el.appendChild(b); }
+    if (o.decorate) { try { o.decorate(it, el); } catch (e) { warn('decorate', e); } }
+    if (o.preview) { const b = document.createElement('button'); b.type = 'button'; b.className = 'vw-pv'; b.innerHTML = K.icon('eye'); b.title = 'Preview'; b.setAttribute('aria-label', 'Preview ' + o.title(it)); b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); o.preview(it); }); el.appendChild(b); }
     return el;
   };
   const groups = (items, keyFn, order) => { const m = new Map(); items.forEach((it) => { const k = keyFn(it) || 'Other'; if (!m.has(k)) m.set(k, []); m.get(k).push(it); }); const ks = Array.from(m.keys()); if (order) ks.sort(order); return ks.map((k) => [k, m.get(k)]); };
@@ -162,41 +184,112 @@
 
   /* ---------- the template gallery on the default page of Docs, Sheets and Slides ---------- */
   const NOUN = { docs: 'document', sheets: 'spreadsheet', slides: 'presentation' };
-  const home = (k) => {
+  /* State that survives a re-render: the shell redraws the whole view after every save, so the gallery
+     keeps its search, category, sort and scroll position here instead of starting again at the top. */
+  const HST = {};
+  const stOf = (k) => (HST[k] = HST[k] || { q: '', cat: 'All', sort: gx.ls.get('tplhome.sort.' + k, 'default'), scroll: 0 });
+  const FAV = 'Favorites', REC = 'Recently used';
+  const favs = (k) => gx.ls.get('tpl.fav.' + k, []);
+  const recents = (k) => gx.ls.get('tpl.recent.' + k, []);
+  const isFav = (k, name) => favs(k).includes(name);
+  const toggleFav = (k, name) => { const f = favs(k), i = f.indexOf(name); if (i >= 0) f.splice(i, 1); else f.unshift(name); gx.ls.set('tpl.fav.' + k, f.slice(0, 200)); return i < 0; };
+  const noteUsed = (k, name) => { const r = recents(k).filter((n) => n !== name); r.unshift(name); gx.ls.set('tpl.recent.' + k, r.slice(0, 12)); };
+  if (K.tpl && K.tpl.create && !K.tpl.create._rec) {
+    const c0 = K.tpl.create;
+    K.tpl.create = function (kind, t) { const id = c0.apply(this, arguments); try { if (t && t.name) noteUsed(kind, t.name); } catch (e) { /* ignore */ } return id; };
+    K.tpl.create._rec = true;
+  }
+  K.tpl && (K.tpl.favorites = favs, K.tpl.recent = recents, K.tpl.toggleFavorite = toggleFav);
+
+  /* arrow keys move between tiles; Enter or Space opens the focused one */
+  const keyNav = (host) => host.addEventListener('keydown', (e) => {
+    if (!/^Arrow(Up|Down|Left|Right)$/.test(e.key) && e.key !== 'Home' && e.key !== 'End') return;
+    const cur = e.target.closest && e.target.closest('.vw-it'); if (!cur || !host.contains(cur)) return;
+    const all = Array.from(host.querySelectorAll('.vw-it')), i = all.indexOf(cur); if (i < 0) return;
+    let j = i;
+    if (e.key === 'Home') j = 0; else if (e.key === 'End') j = all.length - 1;
+    else if (e.key === 'ArrowRight') j = i + 1; else if (e.key === 'ArrowLeft') j = i - 1;
+    else {
+      const top = cur.getBoundingClientRect().top, left = cur.getBoundingClientRect().left, dir = e.key === 'ArrowDown' ? 1 : -1;
+      const rowEls = all.filter((x) => (dir > 0 ? x.getBoundingClientRect().top > top + 4 : x.getBoundingClientRect().top < top - 4));
+      if (rowEls.length) { const tgtTop = dir > 0 ? Math.min.apply(null, rowEls.map((x) => x.getBoundingClientRect().top)) : Math.max.apply(null, rowEls.map((x) => x.getBoundingClientRect().top)); const row = rowEls.filter((x) => Math.abs(x.getBoundingClientRect().top - tgtTop) < 4); row.sort((a, b) => Math.abs(a.getBoundingClientRect().left - left) - Math.abs(b.getBoundingClientRect().left - left)); j = all.indexOf(row[0]); }
+    }
+    j = Math.max(0, Math.min(all.length - 1, j));
+    if (j !== i) { e.preventDefault(); all[j].focus(); all[j].scrollIntoView({ block: 'nearest' }); }
+  });
+
+  const home = (k, opt) => {
+    opt = opt || {};
     const list = (K.tpl && K.tpl[k]) || []; if (!list.length) return null;
+    const ST = stOf(k);
     const BLANK = { blank: true, name: 'Blank ' + NOUN[k], desc: 'Start with an empty ' + NOUN[k], cat: 'Blank' };
-    const cats = ['All'].concat(Array.from(new Set(list.map((t) => t.cat))));
-    const el = document.createElement('section'); el.className = 'vw-home'; el.setAttribute('aria-label', 'Template gallery');
-    let type = gx.ls.get('tplhome.view.' + k, 'thumbs'), closed = gx.ls.get('tplhome.closed.' + k, false), q = '', cat = 'All';
-    el.innerHTML = '<div class="vw-head"><b>Start from a template</b><span class="gx-muted" data-n></span><span style="flex:1"></span><button class="btn sm" data-tog></button></div>' +
-      '<div class="vw-bar"><input type="search" data-q placeholder="Search ' + list.length + ' templates" aria-label="Search templates"><select data-cat aria-label="Category">' + cats.map((c) => '<option>' + esc(c) + '</option>').join('') + '</select>' + V.select(type) + '<button class="btn sm" data-dlg title="Open the full gallery with a large preview">Open gallery</button></div><div class="vw-body" data-host></div>';
-    const host = el.querySelector('[data-host]');
-    const create = (t) => { try { if (t.blank) { const a = K.apps[k]; if (a && a.create) a.create(); else if (K.tpl.blank) K.tpl.blank(k); return; } K.tpl.create(k, t); } catch (e) { console.error(e); UI.toast('Could not create it: ' + e.message, { error: true }); } };
+    const baseCats = Array.from(new Set(list.map((t) => t.cat)));
+    const el = document.createElement('section'); el.className = 'vw-home' + (opt.landing ? ' vw-home-landing' : ''); el.setAttribute('aria-label', 'Template gallery'); el.dataset.kind = k;
+    let type = gx.ls.get('tplhome.view.' + k, 'thumbs'), closed = opt.landing ? false : gx.ls.get('tplhome.closed.' + k, false);
+    const catOptions = () => {
+      const f = favs(k).length, r = recents(k).length, n = (c) => list.filter((t) => t.cat === c).length;
+      return ['<option value="All">All · ' + list.length + '</option>'].concat(f ? ['<option value="' + FAV + '">★ ' + FAV + ' · ' + f + '</option>'] : [], r ? ['<option value="' + REC + '">' + REC + ' · ' + r + '</option>'] : [], baseCats.map((c) => '<option value="' + esc(c) + '">' + esc(c) + ' · ' + n(c) + '</option>')).join('');
+    };
+    el.innerHTML = '<div class="vw-head"><span class="vw-home-ic">' + K.icon(k === 'docs' ? 'edit' : k === 'sheets' ? 'table' : 'play') + '</span><div class="vw-home-tt"><b>Start from a template</b><span class="gx-muted" data-n></span></div><span style="flex:1"></span>' +
+      '<button class="btn sm" data-rand title="Open a random template">Surprise me</button>' + (opt.landing ? '' : '<button class="btn sm ghost" data-tog></button>') + '</div>' +
+      '<div class="vw-bar"><label class="vw-search">' + K.icon('search') + '<input type="search" data-q placeholder="Search ' + list.length + ' templates" aria-label="Search templates"></label><select data-cat aria-label="Category">' + catOptions() + '</select>' + V.select(type) +
+      '<select data-sort aria-label="Sort"><option value="default">Gallery order</option><option value="az">A to Z</option><option value="za">Z to A</option></select><button class="btn sm" data-dlg title="Open the full gallery with a large preview">Open gallery</button></div>' +
+      '<div class="vw-body" data-host tabindex="-1"></div><p class="vw-hint">Click a template to start. Use the arrow keys and Enter to choose, ☆ to save a favorite.</p>';
+    const host = el.querySelector('[data-host]'), qEl = el.querySelector('[data-q]'), cEl = el.querySelector('[data-cat]'), sEl = el.querySelector('[data-sort]');
+    qEl.value = ST.q; sEl.value = ST.sort;
+    if (!Array.from(cEl.options).some((o) => o.value === ST.cat)) ST.cat = 'All';
+    cEl.value = ST.cat;
+    const create = (t) => { try { if (t.blank) { const a = K.apps[k]; if (a && a.create) a.create(); else if (K.tpl.blank) K.tpl.blank(k); return; } ST.scroll = 0; K.tpl.create(k, t); UI.toast('Created “' + t.name + '”', { ms: 2200 }); } catch (e) { console.error(e); UI.toast('Could not create it: ' + e.message, { error: true }); } };
     const preview = (t) => {
       const body = document.createElement('div'); body.className = 'vw-pop';
-      body.innerHTML = '<p class="gx-muted">' + esc(t.desc || '') + '</p><div class="vw-th" style="aspect-ratio:auto;min-height:320px;display:block"></div>';
+      body.innerHTML = '<p class="gx-muted">' + esc(t.desc || '') + '</p><div class="vw-th vw-th-big" style="aspect-ratio:auto;min-height:320px;display:block"></div>';
       const th = body.querySelector('.vw-th'), p = pictureOf(k, t);
-      gx.dlg(t.name, body, [{ label: 'Cancel' }, { label: 'Use this template', primary: true, run: () => create(t) }], { wide: true });
+      gx.dlg(t.name, body, [{ label: 'Cancel' }, { label: isFav(k, t.name) ? '★ Favorite' : '☆ Add to favorites', run: () => { toggleFav(k, t.name); refreshCats(); draw(); } }, { label: 'Use this template', primary: true, run: () => create(t) }], { wide: true });
       picture(th, p.w, p.h, p.html); th.style.display = 'block'; const f = () => { th.style.height = Math.round(th.clientWidth * p.h / p.w) + 'px'; }; f(); setTimeout(f, 50);
     };
-    const o = { id: (t) => (t.blank ? 'blank' : list.indexOf(t)), title: (t) => t.name, sub: (t) => t.desc || '', meta: (t) => t.cat, group: (t) => t.cat, open: create, preview: (t) => (t.blank ? null : preview(t)),
-      thumb: (t, th) => { if (t.blank) { th.innerHTML = '<span style="font-size:2.2em;color:#9aa0a6;background:#fff;width:100%;height:100%;display:grid;place-items:center">+</span>'; return; } const p = pictureOf(k, t); picture(th, p.w, p.h, p.html); },
+    const o = { id: (t) => (t.blank ? 'blank' : list.indexOf(t)), title: (t) => t.name, sub: (t) => t.desc || '', meta: (t) => t.cat, group: (t) => t.cat, open: create,
+      thumb: (t, th) => { if (t.blank) { th.innerHTML = '<span class="vw-blank">+</span>'; return; } const p = pictureOf(k, t); picture(th, p.w, p.h, p.html); },
+      preview: (t) => { if (!t.blank) preview(t); },
+      decorate: (t, node) => {
+        if (t.blank) return;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'vw-fav' + (isFav(k, t.name) ? ' on' : '');
+        const set = () => { const on = isFav(k, t.name); b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on); b.title = on ? 'Remove from favorites' : 'Add to favorites'; b.setAttribute('aria-label', b.title + ': ' + t.name); };
+        set(); b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const on = toggleFav(k, t.name); set(); refreshCats(); UI.toast(on ? 'Added to favorites' : 'Removed from favorites', { ms: 1200 }); if (ST.cat === FAV) draw(); });
+        node.appendChild(b);
+      },
       cols: [['Category', (t) => t.cat], ['Description', (t) => t.desc || '']] };
-    o.preview = (t) => { if (!t.blank) preview(t); };
-    const draw = () => {
-      const s = q.trim().toLowerCase(), rows = list.filter((t) => (cat === 'All' || t.cat === cat) && (!s || (t.name + ' ' + (t.desc || '') + ' ' + t.cat).toLowerCase().includes(s)));
-      el.querySelector('[data-n]').textContent = rows.length + ' of ' + list.length;
-      const items = (cat === 'All' && !s ? [BLANK] : []).concat(rows);
-      V.render(host, items, Object.assign({}, o, { preview: o.preview }), type);
-      if (!rows.length) host.innerHTML = '<div class="vw-empty">No template matches. Clear the search or choose All.</div>';
+    const refreshCats = () => { const v = cEl.value; cEl.innerHTML = catOptions(); cEl.value = Array.from(cEl.options).some((x) => x.value === v) ? v : 'All'; ST.cat = cEl.value; };
+    const rowsNow = () => {
+      const s = ST.q.trim().toLowerCase();
+      let base = list;
+      if (ST.cat === FAV) base = favs(k).map((n) => list.find((t) => t.name === n)).filter(Boolean);
+      else if (ST.cat === REC) base = recents(k).map((n) => list.find((t) => t.name === n)).filter(Boolean);
+      else if (ST.cat !== 'All') base = list.filter((t) => t.cat === ST.cat);
+      let rows = base.filter((t) => !s || (t.name + ' ' + (t.desc || '') + ' ' + t.cat).toLowerCase().includes(s));
+      if (ST.sort === 'az') rows = rows.slice().sort((a, b) => a.name.localeCompare(b.name)); else if (ST.sort === 'za') rows = rows.slice().sort((a, b) => b.name.localeCompare(a.name));
+      return rows;
     };
-    const setClosed = (c) => { closed = c; el.classList.toggle('closed', c); el.querySelector('[data-tog]').textContent = c ? 'Show templates' : 'Hide'; gx.ls.set('tplhome.closed.' + k, c); };
-    el.querySelector('[data-q]').addEventListener('input', (e) => { q = e.target.value; draw(); });
-    el.querySelector('[data-cat]').addEventListener('change', (e) => { cat = e.target.value; draw(); });
+    const draw = () => {
+      const rows = rowsNow();
+      el.querySelector('[data-n]').textContent = rows.length === list.length ? list.length + ' templates' : rows.length + ' of ' + list.length;
+      const items = (ST.cat === 'All' && !ST.q.trim() ? [BLANK] : []).concat(rows);
+      V.render(host, items, o, type);
+      if (!rows.length) host.innerHTML = '<div class="vw-empty">' + (ST.cat === FAV ? 'No favorites yet. Click ☆ on any template to keep it here.' : 'No template matches. Clear the search or choose All.') + '</div>';
+    };
+    const setClosed = (c) => { closed = c; el.classList.toggle('closed', c); const t = el.querySelector('[data-tog]'); if (t) t.textContent = c ? 'Show templates' : 'Hide'; if (!opt.landing) gx.ls.set('tplhome.closed.' + k, c); };
+    qEl.addEventListener('input', () => { ST.q = qEl.value; ST.scroll = 0; draw(); host.scrollTop = 0; });
+    qEl.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'Enter') { const f = host.querySelector('.vw-it'); if (f) { e.preventDefault(); if (e.key === 'Enter' && host.querySelectorAll('.vw-it').length <= 2) f.click(); else f.focus(); } } });
+    cEl.addEventListener('change', () => { ST.cat = cEl.value; ST.scroll = 0; draw(); host.scrollTop = 0; });
+    sEl.addEventListener('change', () => { ST.sort = sEl.value; gx.ls.set('tplhome.sort.' + k, ST.sort); draw(); });
     el.querySelector('[data-vw-type]').addEventListener('change', (e) => { type = e.target.value; gx.ls.set('tplhome.view.' + k, type); draw(); });
     el.querySelector('[data-dlg]').onclick = () => K.tpl.gallery(k);
-    el.querySelector('[data-tog]').onclick = () => setClosed(!closed);
+    el.querySelector('[data-rand]').onclick = () => { const rows = rowsNow(); const pool = rows.length ? rows : list; preview(pool[Math.floor(Math.random() * pool.length)]); };
+    const tog = el.querySelector('[data-tog]'); if (tog) tog.onclick = () => setClosed(!closed);
+    host.addEventListener('scroll', () => { ST.scroll = host.scrollTop; }, { passive: true });
+    keyNav(host);
     setClosed(closed); draw();
+    /* put the scroll position back once the element is in the page */
+    if (ST.scroll) { const back = () => { if (el.isConnected) host.scrollTop = ST.scroll; }; requestAnimationFrame(back); setTimeout(back, 60); }
     return el;
   };
   V.templateHome = home;
@@ -252,6 +345,9 @@
     apply(k, view);
   };
 
+  /* Only the real page gets the gallery and the View button. Landing pages draw a scaled, inert copy of an app as a
+     preview; a gallery inside that copy could be seen but not clicked or scrolled, so it is left out there. */
+  const isMain = (view) => !!view && view.id === 'view' && view.isConnected;
   Object.keys(K.apps).forEach((k) => {
     const app = K.apps[k], r0 = app.render; if (typeof r0 !== 'function') return;
     const tpl = k === 'docs' || k === 'sheets' || k === 'slides';
@@ -259,15 +355,32 @@
       const out = r0.apply(this, arguments);
       const after = () => {
         try {
-          if (tpl && !(r && r.id) && !view.querySelector('.vw-home') && view.isConnected) { const h = home(k); if (h) view.insertBefore(h, view.firstChild); }
-          if (view.isConnected) sync(k, view, r);
+          if (!isMain(view)) return;
+          if (tpl && !(r && r.id) && !view.querySelector('.vw-home')) { const h = home(k); if (h) view.insertBefore(h, view.firstChild); }
+          sync(k, view, r);
         } catch (e) { warn(k, e); }
       };
       after();
-      if (out && typeof out.then === 'function') out.then(after, () => {}); else setTimeout(() => { if (view.isConnected && tpl && !(r && r.id) && !view.querySelector('.vw-home')) after(); }, 300);
+      if (out && typeof out.then === 'function') out.then(after, () => {}); else setTimeout(() => { if (isMain(view) && tpl && !(r && r.id) && !view.querySelector('.vw-home')) after(); }, 300);
       return out;
     };
   });
+
+  /* Landing pages of Docs, Sheets and Slides: a live gallery you can click and scroll, above the preview. */
+  if (K.apps.landing && typeof K.apps.landing.render === 'function') {
+    const lr = K.apps.landing.render;
+    K.apps.landing.render = function (view, r) {
+      const out = lr.apply(this, arguments);
+      try {
+        const k = r && r.id;
+        if ((k === 'docs' || k === 'sheets' || k === 'slides') && isMain(view)) {
+          const ld = view.querySelector('.ld'), h = ld && home(k, { landing: true });
+          if (h) { const at = ld.querySelector('.ld-cols') || ld.querySelector('.lg'); if (at) ld.insertBefore(h, at); else ld.appendChild(h); }
+        }
+      } catch (e) { warn('landing gallery', e); }
+      return out;
+    };
+  }
 
   /* palette commands: choose a view for the current app */
   gx.cmd({ title: 'View as…', icon: 'eye', group: 'General', run: () => { const k = (S.route || {}).app; if (!collection(k)) return UI.toast('This page has no collection to show in other views'); const b = document.querySelector('[data-vwbtn]'); if (b) b.click(); } });

@@ -300,6 +300,8 @@
     key: 'slides', title: 'Slides', noun: 'Presentation', icon: 'slides', create,
     render(view, r) {
       let cleanup;
+      /* decks from imports, old backups or other code may have no slides; give them one title slide instead of failing */
+      K.db.all('decks').forEach((d) => { if (!Array.isArray(d.slides) || !d.slides.length) d.slides = [{ id: U.uid(), layout: 'title', title: d.title || '', body: '', body2: '', notes: '' }]; });
       UI.listDetail(view, {
         app: 'slides', col: 'decks', id: r.id, empty: 'No presentations',
         items: () => K.db.all('decks').sort((a, b) => b.updated - a.updated),

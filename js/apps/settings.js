@@ -314,7 +314,7 @@
         body.querySelector('[data-kq]').oninput = draw; draw();
         body.querySelector('[data-kprint]').onclick = () => window.print();
       }
-      else if (tab === 'about') body.innerHTML = '<div class="set-sec"><h3>GSD</h3><p>Offline productivity workspace. Version 4.1.0 · data schema ' + DB.SCHEMA + '.</p><p>Runs entirely from local files with no network access, external fonts, CDNs or tracking. Storage engine: ' + esc(DB.adapter.name) + '.</p><p class="muted sm">Apps: ' + Object.values(K.apps).filter((a) => !['search', 'settings'].includes(a.key)).map((a) => a.title).join(', ') + '.</p></div>';
+      else if (tab === 'about') body.innerHTML = '<div class="set-sec"><h3>GSD</h3><p>Offline productivity workspace. Version 4.2.0 · data schema ' + DB.SCHEMA + '.</p><p>Runs entirely from local files with no network access, external fonts, CDNs or tracking. Storage engine: ' + esc(DB.adapter.name) + '.</p><p class="muted sm">Apps: ' + Object.values(K.apps).filter((a) => !['search', 'settings'].includes(a.key)).map((a) => a.title).join(', ') + '.</p></div>';
       else general(body);
     },
     onChange(ev) { if (ev.col === 'workspaces' || ev.type === 'history') K.shell.render(); },
