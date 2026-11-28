@@ -41,6 +41,7 @@
     b.rows = Math.max(50, ur + 25); b.cols = Math.max(10, uc + 3); b.used = { r: ur, c: uc };
     return b;
   };
+  K.tpl.sheetBuild = build;
   const S = (cat, name, desc, heads, rows, o) => K.tpl.add('sheets', { cat, name, desc, build: () => build(name, heads, rows, o) });
   const M = (n) => String(n);
 

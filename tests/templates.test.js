@@ -1,4 +1,4 @@
-// QA pass 21: 100 Docs and 100 Sheets templates (templates-core/docs/sheets). Written for the real app. NOT run there.
+// QA pass 21/22: 600 Docs, 600 Sheets and 100 Slides templates (templates-core/docs/sheets). Written for the real app. NOT run there.
 const path = require('path');
 const APP_URL = process.env.APP_URL || 'file://' + path.resolve(__dirname, '..', 'index.html').replace(/\\/g, '/');
 const { chromium } = require('playwright');
@@ -10,7 +10,10 @@ const ok = (n, c, extra = '') => console.log((c ? 'PASS ' : 'FAIL ') + n + (extr
   page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   await page.goto(APP_URL); await page.waitForTimeout(1500);
   const ev = (fn, arg) => page.evaluate(fn, arg);
-  ok('templates: 100 docs, 100 sheets and 100 slides registered', await ev(() => K.tpl.docs.length === 100 && K.tpl.sheets.length === 100 && K.tpl.slides.length === 100));
+  ok('templates: 600 docs, 600 sheets and 100 slides registered', await ev(() => K.tpl.docs.length === 600 && K.tpl.sheets.length === 600 && K.tpl.slides.length === 100));
+  ok('templates: names are unique in docs and sheets', await ev(() => new Set(K.tpl.docs.map((t) => t.name.toLowerCase())).size === 600 && new Set(K.tpl.sheets.map((t) => t.name.toLowerCase())).size === 600));
+  ok('templates: every docs template builds a page of real content', await ev(() => K.tpl.docs.every((t) => { const h = t.html(); return typeof h === 'string' && h.length >= 250 && !/undefined|NaN|\[object/.test(h); })));
+  ok('templates: every sheet template has 50+ rows, 10+ columns and no junk text', await ev(() => K.tpl.sheets.every((t) => { const b = t.build(); return b.rows >= 50 && b.cols >= 10 && !Object.values(b.cells).some((v) => /undefined|NaN|\[object/.test(String(v))); })));
   ok('templates: every slides template builds a valid deck', await ev(() => K.tpl.slides.every((t) => { const d = t.deck(); return d.slides.length >= 4 && ['light', 'dark', 'accent', 'paper'].includes(d.theme) && d.slides.every((s) => s.id && ['title', 'content', 'two', 'section', 'blank', 'quote'].includes(s.layout)); })));
   const bad = await ev(() => { const out = []; K.tpl.sheets.forEach((t) => { const b = t.build(), e = K.formula.evaluator(b.cells); Object.keys(b.cells).forEach((a) => { if (String(b.cells[a])[0] === '=') { const v = e.get(a); if (v && typeof v === 'object' && v.code) out.push(t.name + ' ' + a + ' ' + v.code); } }); }); return out; });
   ok('templates: no formula errors in any sheet template', bad.length === 0, bad.slice(0, 3).join(' | '));

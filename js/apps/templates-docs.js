@@ -14,6 +14,7 @@
   const ctr = (t) => '<p style="text-align:center">' + t + '</p>';
   const addr = '<p>[Your name]<br>[Street address]<br>[City, State ZIP]<br>[Email] | [Phone]</p><p>[Date]</p>';
   const to = '<p>[Recipient name]<br>[Title]<br>[Company]<br>[Address]</p>';
+  K.tpl.dh = { h1, h2, h3, p, ul, ol, cb, note, tbl, kv, sig, hr, LAW, ctr, addr, to };
   const T = (cat, name, desc, fn) => K.tpl.add('docs', { cat, name, desc, html: () => fn() });
   const letter = (cat, name, desc, subj, paras, close) => T(cat, name, desc, () => addr + to + '<p><b>Re: ' + subj + '</b></p><p>Dear [Name],</p>' + paras.map(p).join('') + p(close || 'Sincerely,') + sig(['[Your name]']));
 

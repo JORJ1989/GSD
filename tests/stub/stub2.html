@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>.menu{position:fixed;background:#eee;border:1px solid #888;z-index:99}.menu-item{display:block;padding:2px 8px}</style></head><body>
+<div id="app"><aside id="sidebar"><nav id="nav"><div class="nav-group" data-g="Work"><div class="nav-gh"><span>Work</span><em>3</em></div><div class="nav-gb"><a class="nav-item" data-app="deals" href="#/deals">Deals</a></div></div></nav><div id="pinned"><a class="nav-item" data-app="tasks" href="#/tasks">Tasks</a></div>
+<div class="sb-data"><button data-act="save-all">Save all</button></div><div class="sb-foot"><a class="nav-item" data-app="settings">Settings</a></div></aside>
+<div id="main"><header id="topbar"><div id="tb-title">Deals</div><div class="tb-search"><input id="global-search"></div><div class="tb-actions"><button data-act="undo" id="btn-undo">u</button><button data-act="theme">t</button><span id="save-status">Saved</span><button class="tb-new" data-act="new">New</button></div></header>
+<main id="view"></main></div></div><div id="overlay-root"></div>
+<script>
+const clip=[];window.__clip=clip;window.__log=[];
+window.K={util:{esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),safeName:s=>String(s).replace(/\W+/g,'-'),download:(n,t)=>__log.push('download:'+n),csvStringify:r=>r.map(x=>x.join(',')).join('\n'),today:()=>'2026-11-27'},
+ copyText:t=>{clip.push(t)},
+ ui:{toast:(m)=>__log.push('toast:'+m),confirm:async()=>true,prompt:async(l,v)=>window.__promptAns??v,
+  menu(anchor,items){document.querySelectorAll('.menu').forEach(m=>m.remove());const r=anchor.getBoundingClientRect();const m=document.createElement('div');m.className='menu';m.style.left=r.left+'px';m.style.top=r.top+'px';
+   items.forEach(it=>{if(it==='-'){const h=document.createElement('hr');m.appendChild(h);return}const b=document.createElement('button');b.className='menu-item';b.textContent=it.label;b.onclick=()=>{m.remove();it.run()};m.appendChild(b)});document.body.appendChild(m)}},
+ shell:{route:{app:'deals'},render(){__log.push('render')},renderNav(){},visibleApps:()=>Object.keys(K.apps)},
+ apps:{},types:{},rec:{defs:{}},
+ db:{store:{},settings:{},get(c,id){return (this.store[c]||{})[id]},all(c){return Object.values(this.store[c]||{})},
+  update(c,id,p,o){Object.assign(this.store[c][id],p);__log.push('update:'+c+':'+JSON.stringify(p))},remove(c,id){delete this.store[c][id];__log.push('remove:'+c+':'+id)},duplicate(c,id){__log.push('dup:'+c+':'+id)},create(c,o){const id='n'+Math.random();(this.store[c]=this.store[c]||{})[id]=Object.assign({id},o);__log.push('create:'+c);return this.store[c][id]},save:async()=>{},setSetting(){}},
+ gx:{ls:{get:(k,d)=>{const v=localStorage.getItem('gsd.gx.'+k);return v==null?d:JSON.parse(v)},set:(k,v)=>localStorage.setItem('gsd.gx.'+k,JSON.stringify(v))},get:(k,d)=>d,set(){},go:h=>{location.hash=h},toast(){},cmd(o){(window.__cmds=window.__cmds||[]).push(o.title)},stamp:d=>(d||new Date()).toISOString().slice(0,10),customizeNav(){__log.push('customize')}},
+ resetBrowserSettings(){__log.push('reset')}};
+K.gx.stamp=d=>{d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+// 13 core + 187 record apps
+const core=['dashboard','docs','sheets','slides','calendar','tasks','notes','projects','calculator','contacts','bookmarks','files','tools'];
+const colOf={docs:'docs',sheets:'sheets',slides:'decks',calendar:'events',tasks:'tasks',notes:'notes',projects:'projects',contacts:'contacts',bookmarks:'bookmarks',files:'files'};
+core.forEach(k=>{K.apps[k]={title:k,noun:k,icon:'apps',create(){__log.push('create-ui:'+k)}};if(colOf[k]){K.types[colOf[k]]={app:k,href:id=>'#/'+k+'/'+id,title:i=>i.title}}});
+for(let i=0;i<187;i++){const k='rec'+i;K.apps[k]={title:'Rec '+i,noun:'record '+i,icon:'apps',create(){__log.push('create-ui:'+k)}};
+ K.types['c'+k]={app:k,href:id=>'#/'+k+'/'+id,title:i=>i.name};
+ const def={key:k,col:'c'+k,title:'Rec '+i,fields:[{k:'name',label:'Name',type:'text'},{k:'status',label:'Status',type:'select',options:['New','Open','Done']},{k:'site',label:'Site',type:'url'},{k:'mail',label:'Mail',type:'email'},{k:'ok',label:'OK',type:'checkbox'}],api:{st:{sel:new Set()}}};K.rec.defs[k]=def;}
+K.rec.plus={cats:[['Select','Select','check']],features:[{cat:'Select',label:'Select all shown',icon:'check',run:x=>__log.push('plus:selall')},{cat:'Select',label:'Compact density',icon:'menu',run:x=>__log.push('plus:compact')}],ctxOf:(d,a)=>({d}),settings:k=>({hidden:[]})};
+K.edPlus={apps:{docs:{title:'Docs',cats:[['Doc','Document','edit']],F:[{cat:'Doc',label:'Word count',icon:'edit',run:()=>__log.push('ed:wc')}],ctx:()=>({})}}};
+</script>
+<script src="../../js/apps/context-menus.js"></script><script>
+K.icon=n=>'<i>'+n+'</i>';K.util.h=html=>{const d=document.createElement('div');d.innerHTML=html.trim();return d.firstElementChild};K.util.ago=t=>'1d ago';
+K.formula={addr:(r,c)=>String.fromCharCode(65+c)+(r+1),evaluator:cells=>({get:a=>cells[a]}),format:v=>v};
+K.tpl={docs:[],sheets:[],slides:[]};
+for(let i=0;i<30;i++){K.tpl.docs.push({kind:'docs',cat:['Business','School','Home'][i%3],name:'Doc tpl '+i,desc:'desc '+i,html:()=>'<h1>Doc '+i+'</h1><p>text</p>'});
+ K.tpl.sheets.push({kind:'sheets',cat:['Money','Plans'][i%2],name:'Sheet tpl '+i,desc:'d',build:()=>({cells:{A1:'Item',B1:'Cost',A2:'x',B2:'5'},fmt:{A1:{b:1}},used:{r:1,c:1}})});
+ K.tpl.slides.push({kind:'slides',cat:'Pitch',name:'Deck tpl '+i,desc:'d',deck:()=>({theme:'dark',accent:'#2f5bea',slides:[{title:'Hello '+i,body:'Body'}]})});}
+K.tpl.create=(k,t)=>{__log.push('tpl-create:'+k+':'+t.name)};K.tpl.gallery=k=>__log.push('gallery:'+k);
+K.gx.dlg=(title,body,btns)=>{const o=document.createElement('div');o.className='gx-ov';o.appendChild(typeof body==='string'?Object.assign(document.createElement('div'),{innerHTML:body}):body);btns.forEach(b=>{const x=document.createElement('button');x.textContent=b.label;x.onclick=()=>{b.run&&b.run();o.remove()};o.appendChild(x)});document.body.appendChild(o);return{el:o}};
+['docs','sheets','slides'].forEach(k=>{K.apps[k].render=function(v,r){v.innerHTML='<div class="native-list">my '+k+' list</div>'}});
+K.apps.tasks.render=function(v){v.innerHTML='<div>tasks</div>'};K.apps.rec3.render=function(v,r){v.innerHTML='<div class="ra"><div class="ra-bar"><button data-plus>Plus</button></div><div class="ra-sum">3</div><table class="ra-table"><tbody><tr data-id="i1"><td>x</td></tr></tbody></table></div>'};
+K.db.store.crec3={a:{id:'a',name:'Alpha',status:'New',due:'2026-11-02',updated:1},b:{id:'b',name:'Beta',status:'Done',due:'2026-10-05'},c:{id:'c',name:'Gamma',status:'New'}};
+K.rec.defs.rec3.date='due';K.rec.defs.rec3.fields=[{k:'name',label:'Name'},{k:'status',label:'Status',options:['New','Done']},{k:'due',label:'Due'}];K.rec.defs.rec3.api.items=()=>K.db.all('crec3');
+</script><script src="../../js/apps/views-templates.js"></script></body></html>

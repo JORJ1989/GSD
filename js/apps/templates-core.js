@@ -57,7 +57,7 @@
       const f0 = def.file;
       def.file = () => [{ label: 'New from template…', icon: 'copy', run: open(k) }, '-'].concat(f0 ? f0() : []);
       const tab = def.tabs.find((t) => t.id === 'beyond');
-      if (tab) { const g0 = tab.groups; tab.groups = () => g0().concat(RB.api.grp('Templates', RB.api.L('Templates', '▤', open(k), { title: 'New ' + (k === 'docs' ? 'document' : k === 'slides' ? 'presentation' : 'spreadsheet') + ' from 100 templates' }))); }
+      if (tab) { const g0 = tab.groups; tab.groups = () => g0().concat(RB.api.grp('Templates', RB.api.L('Templates', '▤', open(k), { title: 'New ' + (k === 'docs' ? 'document' : k === 'slides' ? 'presentation' : 'spreadsheet') + ' from the template gallery' }))); }
     });
   }
   if (gx) [['docs', 'Docs', 'edit'], ['sheets', 'Sheets', 'table'], ['slides', 'Slides', 'play']].forEach(([k, n, icon]) => gx.cmd({ title: n + ': New from template', icon, group: n, run: open(k) }));

@@ -593,9 +593,9 @@ A new ribbon tab in each editor (Beyond Excel, Beyond Word, Beyond PowerPoint) a
 
 **Testing.** 75 checks in headless Chrome against a stand-in editor page, not in the real app. `tests/beyond.test.js` is written for the real app and has never run. Spelling, passive-voice, readability and summary logic are simple English rules, not language models.
 
-### 100 Docs, 100 Sheets and 100 Slides templates
+### 600 Docs, 600 Sheets and 100 Slides templates
 
-`js/apps/templates-core.js` (gallery and creation), `templates-docs.js`, `templates-sheets.js`, `templates-slides.js` (load after `beyond-slides.js`). Open the gallery from **File > New from template** in Docs, Sheets or Slides, from the **Beyond** tab (Templates group), or from the palette ("Docs: New from template", "Sheets: New from template", "Slides: New from template"). It has search, a category filter and a preview; **Use this template** creates a new document, spreadsheet or presentation and opens it. The Slides preview shows each slide's title and first lines.
+`js/apps/templates-core.js` (gallery and creation), `templates-docs.js`, `templates-sheets.js`, `templates-dsl.js` (shared spec helpers), `templates-sheets-2a..2e.js` and `templates-docs-2a..2d.js` (500 more of each, written as short specs), and `templates-slides.js` (load after `beyond-slides.js`). The extra Docs cover letters, meetings, business, reports, projects, HR, policies, legal, education, personal, health, events, marketing and checklists. The extra Sheets cover finance, business, projects, HR, operations, marketing, education, home, health, events, technology, science and analysis. Open the gallery from **File > New from template** in Docs, Sheets or Slides, from the **Beyond** tab (Templates group), or from the palette ("Docs: New from template", "Sheets: New from template", "Slides: New from template"). It has search, a category filter and a preview; **Use this template** creates a new document, spreadsheet or presentation and opens it. The Slides preview shows each slide's title and first lines.
 
 - **Docs (100):** letters (10), meetings (8), business (12), reports (10), projects (10), HR (12), agreements (8), education (10), personal (12), marketing (8). Placeholders are in [square brackets]. The agreements are general starting points, not legal advice.
 - **Sheets (100):** finance (16), sales (15), projects (10), HR (10), operations (10), marketing (6), education (8), personal (13), tech (6), analysis (6). Each has a styled header, number formats, banded rows, working formulas, sample rows, blank formatted rows, and a totals row or side calculations where they help. Formulas on blank rows stay empty until you type inputs.
@@ -973,7 +973,7 @@ js/apps/care.js        Storage meter, backup reminder and folder, move wizard, d
 js/apps/flow.js        Automations, insights overview, quick capture, Home strip
 js/apps/polish.js      Accessibility, touch comfort, first-run tour
 js/apps/beyond-sheets.js / beyond-docs.js / beyond-slides.js  15 extra features each in a Beyond tab (loads after ribbon-all.js)
-js/apps/templates-core.js / templates-docs.js / templates-sheets.js / templates-slides.js  Template gallery with 100 Docs, 100 Sheets and 100 Slides templates
+js/apps/templates-core.js / templates-docs.js / templates-sheets.js / templates-dsl.js / templates-sheets-2a..2e.js / templates-docs-2a..2d.js / templates-slides.js  Template gallery with 600 Docs, 600 Sheets and 100 Slides templates
 js/apps/calc500-core.js / calc500-a.js / calc500-b.js / calc500-c.js  500 more calculator tools in a searchable panel under the Calculator
 js/apps/pivot-plus-a.js .. pivot-plus-d.js  pivot extensions: aggregations, show-as modes, grouping, derived fields, record filters, data steps, post-processing, styles, colour rules, charts, export and a searchable tool catalogue (PT+ button)
 js/apps/function-browser.js  Insert function browser (fx button) for Sheets
@@ -1101,3 +1101,21 @@ The old Keystone storage is left untouched as a safety net. Keystone backup file
 - **Audio tools.** The tone generator and metronome need a click before they can play sound (a browser rule).
 - **Record apps.** The 187 record apps share one engine, so they are structured record apps with specialized views, not separate programs. Whiteboard shapes cannot be resized after drawing, only moved, recolored or deleted. The Expense Splitter matches payers by name, so names must match the group's member list. The meditation bell needs a click first (a browser audio rule), which the Start button provides. The Password Vault cannot recover secrets if you forget the master password. The Cycle Tracker, Lab Results, Symptom Tracker and Therapy Notes keep personal records on this device only, and they are not medical advice.
 - **Storage size.** Storage depends on the browser's quota. The localStorage fallback holds about 5 MB.
+
+---
+
+## Right-click menus, view types and the template gallery
+
+**Right-click menus** (`js/apps/context-menus.js`). Right-click almost anywhere for a menu that fits what is under the pointer. The menus are built from the app registries, so every app has one, including apps added later.
+
+- **An item** (a row, card or link to an item, in any app and any view): Open, Open in a new tab, Rename, Pin, Archive, quick-set choices for the item's select fields, Open link / Write email / Call for its URL, email and phone fields, Mark done and Due date (Tasks), Copy to tomorrow (Calendar), Add and remove tags, Copy (name, link, text, JSON), Download as JSON, Duplicate, Select, Delete, and the app's Plus tools.
+- **Empty space in an app**: New item, Select all, View options, the app's Plus tools, its overview page, Pin to Favorites, Undo and Redo, Search, Go to, Switch theme, Reset browser settings.
+- **Table headers and cells** (Sort, Hide column, Show all columns, Copy cell, Copy table, Download CSV), **charts** (SVG and PNG download), **links**, **Docs and Notes text** (Cut, Copy, Paste, Bold, Italic, the editor's Plus tools), **the ribbon**, **the top bar** (New, Undo, theme, save status, search) and **the sidebar** (sections, pinned apps, data buttons).
+- Hold **Shift** for the browser's own menu. Text boxes keep the browser's menu. Turn the menus off or on with the palette commands *Right-click menus: turn off / on*; **Reset browser settings** turns them back on.
+- Other files can add entries with `K.ctxMenu.add('tasks', (col, item, target) => [ { label, icon, run } ])`.
+
+**Ten view types** (`js/apps/views-templates.js`). List, Compact list, Details table, Cards, Gallery, Thumbnails, Carousel, Board, Timeline and A to Z. A **View** button (eye icon) in the top bar offers them in every app with a collection: the 187 record apps plus Docs, Sheets, Slides, Calendar, Tasks, Notes, Projects, Contacts, Bookmarks and Files. The choice is remembered for each app, and *Original view* goes back. Each item in every view is a real link, so the right-click menu works there too. The palette command is *View as…*.
+
+**Template gallery on the default page of Docs, Sheets and Slides.** Every template appears as a picture at the top of the page, with a blank card first, search, a category filter, the same ten views (Thumbnails by default), a *Preview* button and one click to start. Pictures are drawn as they scroll into view. *Hide* collapses the gallery and remembers it; *Open gallery* opens the existing full dialog.
+
+Tests: `tests/stub/run.py` and `run2.py` check the above against a small stand-in for the app shell (Python Playwright, `CHROME_PATH` set to a Chrome binary).
