@@ -1,7 +1,7 @@
 {
   "name": "gsd",
   "private": true,
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "GSD offline workspace. No build step; this file only runs the tests.",
   "scripts": {
     "test": "node tests/run-all.js",
@@ -9,7 +9,8 @@
     "test:beyond": "node tests/run-all.js beyond",
     "test:gx": "node tests/run-all.js gx",
     "test:templates": "node tests/run-all.js templates",
-    "test:calc": "node tests/run-all.js calc500"
+    "test:calc": "node tests/run-all.js calc500",
+    "test:v42": "node tests/run-all.js v42"
   },
   "devDependencies": {
     "playwright": "^1.40.0"

@@ -1,0 +1,232 @@
+/* GSD 4.2 visual refresh.
+   Loaded last (at the end of <body>) so it sits above app.css and the styles each module adds to <head>.
+   Softer colors, rounded corners, layered surfaces, clearer focus rings and calmer motion, in light and dark.
+   Preferences → Appearance → Corner style → Square brings back the original square corners. */
+
+/* ---------- tokens ---------- */
+:root {
+  --accent: #4f46e5;
+  --accent-2: #7c3aed;
+  --bg: #f5f6fa; --surface: #ffffff; --surface-2: #f9fafc; --surface-3: #f0f2f7;
+  --line: #e6e8ef; --line-2: #d4d8e1;
+  --text: #121826; --text-2: #4a5263; --text-3: #8a91a1;
+  --hover: rgba(17, 24, 39, .05);
+  --sel: color-mix(in srgb, var(--accent) 10%, transparent);
+  --danger: #dc2626; --ok: #059669; --warn: #d97706;
+  --r-xs: 4px; --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px;
+  --sh-1: 0 1px 2px rgba(16, 24, 40, .05);
+  --sh-2: 0 1px 2px rgba(16, 24, 40, .04), 0 4px 12px rgba(16, 24, 40, .06);
+  --sh-3: 0 2px 6px rgba(16, 24, 40, .06), 0 12px 32px rgba(16, 24, 40, .12);
+  --shadow: 0 4px 10px rgba(16, 24, 40, .06), 0 20px 48px rgba(16, 24, 40, .16);
+  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --sidebar-bg: #f7f8fb;
+}
+[data-theme="dark"] {
+  --accent: #818cf8;
+  --accent-2: #a78bfa;
+  --bg: #0c0e13; --surface: #14171e; --surface-2: #181c24; --surface-3: #1f2430;
+  --line: #242a35; --line-2: #333a48;
+  --text: #eceef4; --text-2: #b4bac7; --text-3: #7e8698;
+  --hover: rgba(255, 255, 255, .055);
+  --sel: color-mix(in srgb, var(--accent) 18%, transparent);
+  --danger: #f87171; --ok: #34d399; --warn: #fbbf24;
+  --sh-1: 0 1px 2px rgba(0, 0, 0, .3);
+  --sh-2: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 16px rgba(0, 0, 0, .3);
+  --sh-3: 0 2px 8px rgba(0, 0, 0, .35), 0 16px 40px rgba(0, 0, 0, .45);
+  --shadow: 0 4px 12px rgba(0, 0, 0, .35), 0 24px 56px rgba(0, 0, 0, .55);
+  --sidebar-bg: #101319;
+}
+/* the original look forced square corners on everything (app.css); corners are now set per component */
+html.p-square *, html.p-square *::before, html.p-square *::after { border-radius: 0 !important; }
+
+/* ---------- base ---------- */
+body { letter-spacing: -.003em; font-feature-settings: "cv11", "ss01"; }
+h1 { letter-spacing: -.022em; }
+h2, h3 { letter-spacing: -.012em; }
+a { transition: color .12s; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+::selection { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text-3) 38%, transparent); border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--text-3) 60%, transparent); }
+kbd { border-radius: var(--r-xs); border-bottom-width: 2px; background: var(--surface); }
+mark { border-radius: 3px; padding: 0 1px; }
+
+/* generic form controls that have no styling of their own (component styles still win: :where has no weight) */
+:where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=button]):not([type=submit]), select, textarea) {
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--text); border-radius: var(--r-sm);
+  transition: border-color .12s, box-shadow .12s;
+}
+:where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=button]):not([type=submit]), select) { min-height: 30px; padding: 0 9px; }
+:where(textarea) { padding: 8px 10px; }
+:where(input, select, textarea):hover { border-color: color-mix(in srgb, var(--text-3) 55%, var(--line-2)); }
+:where(input, select, textarea):focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+select { cursor: pointer; }
+input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+input[type=range] { accent-color: var(--accent); }
+
+/* ---------- layout chrome ---------- */
+#sidebar { background: var(--sidebar-bg); border-right: 1px solid var(--line); scrollbar-width: thin; }
+.sb-head { border-bottom: 0; padding: 0 16px; }
+.brand { gap: 10px; font-size: 15px; }
+.brand-mark { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 40%, transparent), inset 0 1px 0 rgba(255,255,255,.25); font-weight: 800; }
+.sb-ws { padding: 4px 12px 8px; }
+.sb-ws select { border-radius: var(--r-md); background: var(--surface); border-color: var(--line); box-shadow: var(--sh-1); height: 34px; }
+#nav { padding: 2px 0 8px; }
+#sidebar .nav-item { margin: 1px 8px; padding: 0 10px; height: 32px; border-left: 0; border-radius: var(--r-md); color: var(--text-2); transition: background .12s, color .12s; }
+#sidebar .nav-item svg.i { color: var(--text-3); transition: color .12s; }
+#sidebar .nav-item:hover { background: var(--hover); color: var(--text); }
+#sidebar .nav-item:hover svg.i { color: var(--text-2); }
+#sidebar .nav-item.on { background: var(--surface); color: var(--text); box-shadow: var(--sh-1), 0 0 0 1px var(--line); font-weight: 600; }
+#sidebar .nav-item.on svg.i { color: var(--accent); }
+[data-theme="dark"] #sidebar .nav-item.on { background: var(--sel); box-shadow: none; }
+#sidebar input[type=search], #sidebar input[type=text] { border-radius: var(--r-md); height: 32px; background: var(--surface); }
+.sb-section-title, .nav-gh { letter-spacing: .07em; }
+.sb-data button { border-radius: var(--r-md); }
+.sb-foot { border-top: 1px solid var(--line); padding: 6px 0; }
+
+#topbar { background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: saturate(1.6) blur(10px); -webkit-backdrop-filter: saturate(1.6) blur(10px); border-bottom: 1px solid var(--line); gap: 10px; }
+#tb-title { font-size: 15px; letter-spacing: -.01em; }
+.tb-search { border-radius: 999px; background: var(--surface-3); border-color: transparent; height: 34px; padding: 0 12px 0 14px; transition: background .15s, border-color .15s, box-shadow .15s; }
+.tb-search:hover { border-color: var(--line-2); }
+.tb-search:focus-within { background: var(--surface); border-color: var(--accent); box-shadow: var(--ring); }
+.tb-search input { box-shadow: none !important; border: 0 !important; min-height: 0; padding: 0; }
+.tb-kbd { border-radius: var(--r-sm); }
+#save-status { border-radius: 999px; padding: 2px 8px; }
+#view { background: var(--bg); }
+
+/* ---------- controls ---------- */
+.btn { border-radius: var(--r-md); border-color: var(--line-2); box-shadow: var(--sh-1); transition: background .12s, border-color .12s, box-shadow .12s, transform .06s; }
+.btn:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--text-3) 50%, var(--line-2)); }
+.btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, #fff), var(--accent)); border-color: color-mix(in srgb, var(--accent) 80%, #000); box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 35%, transparent), inset 0 1px 0 rgba(255,255,255,.18); }
+.btn.primary:hover { filter: brightness(1.06); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, #fff), var(--accent)); }
+[data-theme="dark"] .btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 74%, #000), color-mix(in srgb, var(--accent) 64%, #000)); border-color: color-mix(in srgb, var(--accent) 60%, #000); color: #fff; }
+[data-theme="dark"] .btn.primary:hover { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 86%, #000), color-mix(in srgb, var(--accent) 76%, #000)); }
+.btn.danger { border-radius: var(--r-md); }
+.btn.ghost { box-shadow: none; }
+.btn.sm { border-radius: var(--r-sm); }
+.btn.on { background: var(--sel); border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); }
+.icon-btn { border-radius: var(--r-md); transition: background .12s, color .12s; }
+.icon-btn.sm { border-radius: var(--r-sm); }
+.inp, .title-inp { border-radius: var(--r-md); }
+.inp:focus { box-shadow: var(--ring); }
+.seg { border-radius: var(--r-md); overflow: hidden; box-shadow: var(--sh-1); }
+.seg button.on { background: var(--accent); }
+[data-theme="dark"] .seg button.on { background: color-mix(in srgb, var(--accent) 72%, #000); color: #fff; }
+.tag, .badge { border-radius: 999px; padding: 0 8px; }
+.prio { border-radius: 999px; padding: 0 7px; letter-spacing: .02em; }
+.chip { border-radius: 999px; overflow: hidden; }
+.chip a { padding: 3px 10px; }
+.link-btn:hover { text-decoration: underline; }
+.cbx { border-radius: 5px; }
+
+/* ---------- surfaces ---------- */
+.card, .widget, .gx-card, .ld-stat, .ld-list, .ld-card, .ld-sec, .vw-home, .vw-card, .vw-list, .vw-compact, .vw-det, .vw-col,
+.ra-card, .ra-lcard, .ra-gcard, .ra-qcard, .ra-stat, .ra-table, .ra-tablewrap, .stat-grid > *, .preview-box, .pref-group, .set-sec, .bcard, .lg-feat details, .lg-how li {
+  border-radius: var(--r-lg); border-color: var(--line);
+}
+.card, .widget, .ld-stat, .ld-list, .ld-card, .ld-sec, .vw-home, .gx-card, .ra-lcard, .ra-gcard, .ra-qcard, .bcard { box-shadow: var(--sh-1); }
+.card, .ld-list, .ld-card, .vw-list, .vw-compact, .vw-det, .ra-table, .ra-tablewrap { overflow: hidden; }
+.card-head { border-bottom-color: var(--line); }
+.card-head h3 { font-size: 11.5px; letter-spacing: .08em; color: var(--text-3); font-weight: 700; }
+.widget { transition: box-shadow .2s var(--ease), transform .2s var(--ease); }
+.widget:hover { box-shadow: var(--sh-2); }
+.dash-head h1 { font-size: 26px; }
+.dash { padding: 24px 28px 64px; }
+.dash-grid { gap: 16px; }
+
+/* landing pages */
+.ld-ic { border-radius: var(--r-lg); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), color-mix(in srgb, var(--accent-2) 14%, transparent)); }
+.ld-head h1 { font-size: 30px; }
+.ld-stat { padding: 12px 18px; }
+.ld-ci { border-radius: var(--r-md); }
+.ld-card, .ld-sec { transition: box-shadow .18s var(--ease), transform .18s var(--ease), border-color .18s; }
+.ld-card:hover, .ld-sec:hover { box-shadow: var(--sh-2); transform: translateY(-1px); border-color: var(--line-2); }
+.ld-chip { border-radius: 999px; box-shadow: var(--sh-1); transition: background .12s, border-color .12s; }
+.ld-chip:hover { border-color: var(--accent); color: var(--accent); }
+.ld-row:hover { background: var(--hover); }
+.lg-prev-box { border-radius: var(--r-lg); }
+.lg-prev-cap button { border-radius: 999px; padding: 2px 11px; }
+
+/* lists and tables */
+.list-row { border-left: 0; margin: 2px 8px; border-radius: var(--r-md); border-bottom: 0; transition: background .1s; }
+.list-row.on { background: var(--sel); box-shadow: inset 3px 0 0 var(--accent); }
+.split-list { background: var(--surface); }
+.task-row, .tl-row { border-radius: var(--r-md); }
+.vw-det th, .ra-table th { background: var(--surface-2); }
+
+/* documents */
+.doc-page { border-radius: var(--r-xs); box-shadow: var(--sh-2); border-color: var(--line); }
+
+/* ---------- ribbon ---------- */
+.rb { background: var(--surface); }
+.rb-tabs { background: var(--surface); padding: 6px 10px 0; gap: 2px; border-bottom: 1px solid var(--line); }
+.rb-tab { border-radius: var(--r-md) var(--r-md) 0 0; padding: 7px 14px; transition: color .12s, background .12s; }
+.rb-tab.on { background: transparent; box-shadow: inset 0 -2px 0 var(--accent); border-bottom-color: transparent; }
+.rb-tab.file { border-radius: var(--r-md); margin: 0 8px 5px 0; padding: 6px 16px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 1px 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+[data-theme="dark"] .rb-tab.file { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 76%, #000), color-mix(in srgb, var(--accent-2) 70%, #000)); color: #fff; }
+.rb-body { background: var(--surface-2); padding: 6px 8px 4px; }
+.rb-grp { border-right-color: var(--line); }
+.rb-b { border-radius: var(--r-sm); transition: background .1s, border-color .1s; }
+.rb-b:hover { border-color: transparent; background: var(--hover); }
+.rb-b.on { border-color: transparent; background: var(--sel); }
+.rb-b.lg { border-radius: var(--r-md); }
+.rb-in, .rb-sel, .rb-gt { border-radius: var(--r-sm); }
+.rb-gt .pv { border-radius: 3px; }
+.rb-pop { border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 10px; }
+.rb-pal i, .rb-tg i { border-radius: 3px; }
+.rb-pb, .rb-sym button { border-radius: var(--r-sm); }
+
+/* ---------- overlays ---------- */
+.modal-wrap, .palette-wrap, .gx-ov { background: rgba(9, 12, 20, .38); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.modal, .gx-dlg { border-radius: var(--r-xl); border-color: var(--line); box-shadow: var(--shadow); overflow: hidden; animation: rf-pop .18s var(--ease); }
+.modal-head, .gx-dh { padding: 14px 14px 14px 20px; }
+.modal-head h2, .gx-dh b { font-size: 16px; letter-spacing: -.01em; }
+.modal-body, .gx-db { padding: 18px 20px; }
+.modal-foot, .gx-df { padding: 12px 20px; background: var(--surface-2); }
+.gx-dh .icon-btn { font-size: 20px; }
+.menu { border-radius: var(--r-lg); padding: 5px; box-shadow: var(--shadow); border-color: var(--line); animation: rf-pop .12s var(--ease); }
+.menu-item { border-radius: var(--r-sm); padding: 7px 10px; }
+.menu-sep { margin: 5px 4px; }
+.toast { border-radius: var(--r-lg); padding: 10px 16px; background: #171b24; box-shadow: var(--sh-3); }
+[data-theme="dark"] .toast { background: #262c39; border: 1px solid var(--line-2); }
+.toast .btn { border-radius: var(--r-sm); box-shadow: none; }
+@keyframes rf-pop { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+html.p-nomotion .modal, html.p-nomotion .gx-dlg, html.p-nomotion .menu { animation: none; }
+@media (prefers-reduced-motion: reduce) { .modal, .gx-dlg, .menu { animation: none; } .ld-card:hover, .ld-sec:hover, .vw-card:hover { transform: none; } }
+
+/* banner under the top bar */
+.gx-remind { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), color-mix(in srgb, var(--accent-2) 7%, var(--surface))) !important; }
+.gx-remind .btn, .gx-remind button { border-radius: var(--r-sm); }
+
+/* ---------- template gallery ---------- */
+.vw-home { padding: 18px 20px; background: var(--surface); }
+.vw-home-ic { border-radius: var(--r-md); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), color-mix(in srgb, var(--accent-2) 14%, transparent)); }
+.vw-search { border-radius: 999px; background: var(--surface-2); }
+.vw-bar select { border-radius: var(--r-md); }
+.vw-home .vw-body { border-radius: var(--r-md); }
+.vw-card { padding: 8px; background: var(--surface); transition: box-shadow .18s var(--ease), transform .18s var(--ease), border-color .18s; }
+.vw-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow: var(--sh-3); transform: translateY(-2px); }
+.vw-card:active { transform: translateY(0); }
+.vw-th { border-radius: var(--r-md); border-color: var(--line); background: var(--surface-2); }
+.vw-card .vw-tx b { font-size: 13px; }
+.vw-thumbs { gap: 14px; }
+.vw-list .vw-it, .vw-compact .vw-it { transition: background .1s; }
+.vw-car-track .vw-card { scroll-snap-align: start; }
+.vw-col { background: var(--surface-2); }
+.vw-col > h4 { border-bottom-color: var(--line); }
+
+/* ---------- page tools (everywhere.js) ---------- */
+#ev-top { border-radius: 999px; }
+#ev-focus-exit { border-radius: 999px; }
+#ev-progress > i { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+.ev-recent input { border-radius: var(--r-md); }
+.ev-recent li a { border-radius: var(--r-md); }
+.ev-size button { border-radius: var(--r-sm); }
+
+/* ---------- things that must stay square ---------- */
+.grid td, .grid th, table.grid *, .sheet-wrap td, .sheet-wrap th, .slide, .slide *, .stage-frame, .thumb-inner, .vw-sc, .vw-sc *, .lg-prev-in, .lg-prev-in .vw-card { border-radius: 0; }
+
+/* ---------- print ---------- */
+@media print { .modal-wrap, .gx-ov { backdrop-filter: none; } #view { background: #fff; } }

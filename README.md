@@ -11,11 +11,11 @@ GSD is an offline productivity workspace written in plain HTML, CSS and JavaScri
 - 50 further apps for business, teams, creative studio work, study, lifestyle and household admin (see [GSD 4 apps](#gsd-4-apps-50-more))
 - 87 further apps across work, business, teams, knowledge, studio, money, admin, life, lifestyle, health and home (see [GSD 5 apps](#gsd-5-apps-87-more))
 
-That is 200 apps in all (13 core apps, including the 104-tool Tools app, plus 187 record apps), and they share the same data, search, links, undo, backups and exports. Version 4.1 adds 10 improvements to every app that existed then (see [GSD 4.1](#gsd-41-10-improvements-to-every-app)). Every one of the 187 record apps also has a **Plus** button with 100 shared tools (see [Plus: 100 tools in every record app](#plus-100-tools-in-every-record-app)), and all 13 core apps have a Plus button: 50 data tools in 10 of them (see [Plus for the core apps](#plus-for-the-core-apps)) and 50 own tools each in the Calculator, Tools and Dashboard (see [Plus for the Calculator, Tools and Dashboard](#plus-for-the-calculator-tools-and-dashboard)). The Docs, Sheets, Slides and Notes editors each have 200 tools of their own and can import Word, Excel, PowerPoint, OpenDocument, RTF, HTML, Markdown, CSV and text files (see [Plus for the editors](#plus-for-the-editors-docs-sheets-slides-and-notes)).
+That is 200 apps in all (13 core apps, including the 104-tool Tools app, plus 187 record apps), and they share the same data, search, links, undo, backups and exports. Version 4.1 adds 10 improvements to every app that existed then (see [GSD 4.1](#gsd-41-10-improvements-to-every-app)). Version 4.2 fixes the template gallery, adds eight page tools to all 200 apps and gives the whole app a new look (see [GSD 4.2](#gsd-42-template-fixes-page-tools-for-every-app-and-a-new-look)). Every one of the 187 record apps also has a **Plus** button with 100 shared tools (see [Plus: 100 tools in every record app](#plus-100-tools-in-every-record-app)), and all 13 core apps have a Plus button: 50 data tools in 10 of them (see [Plus for the core apps](#plus-for-the-core-apps)) and 50 own tools each in the Calculator, Tools and Dashboard (see [Plus for the Calculator, Tools and Dashboard](#plus-for-the-calculator-tools-and-dashboard)). The Docs, Sheets, Slides and Notes editors each have 200 tools of their own and can import Word, Excel, PowerPoint, OpenDocument, RTF, HTML, Markdown, CSV and text files (see [Plus for the editors](#plus-for-the-editors-docs-sheets-slides-and-notes)).
 
 GSD has no build step and no dependencies. It makes no network requests, loads no CDNs or web fonts, and has no tracking. A Content Security Policy in `index.html` blocks all outgoing connections (`connect-src 'none'`). Every export, including DOCX, XLSX, PPTX and PDF, is generated inside the browser.
 
-Version 4.1.0. GSD was previously named Keystone; see [Upgrading from Keystone](#8-upgrading-from-keystone).
+Version 4.2.0 (see [GSD 4.2](#gsd-42-template-fixes-page-tools-for-every-app-and-a-new-look)). GSD was previously named Keystone; see [Upgrading from Keystone](#8-upgrading-from-keystone).
 
 ---
 
@@ -926,6 +926,45 @@ Each of the first 100 record apps gets six shared improvements and four of its o
 
 Insights are calculated from the items shown, so they follow your filters. Saved views and templates are kept in your data, so they are included in backups and "Save all".
 
+### GSD 4.2: template fixes, page tools for every app, and a new look
+
+**Fixed: templates could not be opened or scrolled.** Clicking Docs, Sheets or Slides in the sidebar opens the app's landing page. That page shows a scaled, non-clickable preview of the app, and the template gallery was being drawn inside it, so 600 templates appeared that could not be clicked or scrolled. The gallery is now left out of previews, and the landing pages of Docs, Sheets and Slides have a real gallery of their own. Three more problems are fixed on the app pages:
+
+- In the Thumbnails view, a wide *Preview* button covered the top of each small picture, so many clicks opened a preview instead of the template. *Preview* is now a small eye icon in the corner, and a click anywhere else starts the template.
+- Every autosave redrew the page, which sent the gallery back to the top and cleared the search. The gallery now keeps its search, category, sort and scroll position.
+- The gallery scrolls inside a taller area (up to 68% of the window) that holds the wheel and touch scrolling until it reaches the end.
+
+**Also fixed:** the Flow automations registered their listener the wrong way (`K.db.on('change', fn)`). This logged *fn is not a function* on every save, and the automation rules never ran. Both problems are fixed.
+
+**Template gallery additions (Docs, Sheets and Slides):**
+
+- **Favorites.** Click ☆ on a template to keep it in a *Favorites* category.
+- **Recently used.** The last 12 templates you used get a category of their own.
+- **Sort.** Gallery order, A to Z or Z to A.
+- **Keyboard.** Press Down in the search box, use the arrow keys to move between templates, and press Enter to open one. With a single match, Enter opens it straight away.
+- **Surprise me** previews a random template from the current filter.
+- The category list shows how many templates each category has.
+
+**Eight page tools in all 200 apps** (`js/apps/everywhere.js`). They hook the shell, so every app gets them, including apps added later. You find them in the **Page** menu (the sliders button in the top bar) and in the command palette.
+
+| Tool | Keys | What it does |
+|---|---|---|
+| Scroll memory | | Each page (app, item or landing page) goes back to where you left it. |
+| Back to top | | A button appears once you scroll down a long page. |
+| Reading progress | | A thin bar under the top bar shows how far down the page you are. |
+| Focus mode | `Ctrl/⌘ Shift F` | Hides the sidebar, the app ribbon, banners and side lists. The top bar fades until you point at it. |
+| Text size for each app | `Alt =`, `Alt −`, `Alt 0` | Sets the text size of one app from 80% to 150% without changing the other apps. |
+| Recent pages | `Alt R` | Jump back to any of the last 30 pages you opened, in any app. Type to filter, use the arrow keys and press Enter. |
+| Copy link to this page | | Copies a link that opens the same app and item. |
+| Print this page | | Prints without the sidebar, ribbon, buttons or gallery. |
+
+**New look** (`css/refresh.css`, loaded last). The look now has rounded corners, layered surfaces with soft shadows, and an indigo accent tuned separately for light and dark. The sidebar uses pill-shaped items, and the top bar is translucent with a rounded search box. The ribbon tabs and buttons are cleaner. Dialogs and menus have a blurred backdrop, inputs show clear focus rings, cards lift when you hover over them, and scrollbars are thinner. Spreadsheet cells, slides and previews stay square.
+
+- **Preferences → Appearance → Corner style → Square (classic)** brings back the square corners.
+- Workspaces that still use the old default blue (`#2f5bea`) switch to the new theme accent. Any other accent you chose is kept, and in dark mode primary buttons darken it so white text stays readable.
+
+**Testing.** `tests/v42.test.js` has 59 checks. It clicks and scrolls the gallery on both the landing page and the app page of Docs, Sheets and Slides, simulates an autosave, and tests keyboard opening, favorites and each of the eight page tools. It also opens all 200 apps and checks for page errors.
+
 ### Connected data and workspaces
 
 - Any item can be linked to any other. Related items appear automatically: project tasks, `[[wiki links]]`, backlinks, the item's folder, and reference fields (for example, an expense's project or a deal's contact) in both directions.
@@ -937,6 +976,7 @@ Insights are calculated from the items shown, so they follow your filters. Saved
 ```
 index.html            launch file (shell markup, script includes, CSP)
 css/app.css           all styles: themes, preferences, responsive breakpoints
+css/refresh.css       the 4.2 look (tokens, corners, depth), linked at the end of <body> so it loads last
 js/core/util.js       helpers, HTML sanitizer, CSV parser, date formatting
 js/core/icons.js      inline SVG icons
 js/core/markdown.js   safe Markdown ⇄ HTML
@@ -958,6 +998,7 @@ js/core/engine-plus.js  the first 50 shared Plus tools; wraps K.rec.define, so i
 js/core/engine-plus2.js  50 more shared Plus tools (Dates, Numbers, Fields, Reports, Tidy)
 js/apps/core-plus.js  the 50 Plus tools for the core apps (loads after all apps, before main.js)
 js/apps/misc-plus.js  the 150 Plus tools for the Calculator, Tools and Dashboard (loads after core-plus.js)
+js/apps/everywhere.js the 4.2 page tools for every app (loads after views-templates.js, before splash.js)
 js/apps/editor-plus.js  the shared frame for the editor Plus tools (button, menus, helpers)
 js/core/import.js     the file importer (K.imp): Word, Excel, PowerPoint, OpenDocument, RTF, HTML, Markdown, CSV and text (loads after export.js)
 js/apps/docs-plus.js, sheets-plus.js, slides-plus.js, notes-plus.js  the first 100 Plus tools for each editor (load after editor-plus.js)
@@ -1116,6 +1157,6 @@ The old Keystone storage is left untouched as a safety net. Keystone backup file
 
 **Ten view types** (`js/apps/views-templates.js`). List, Compact list, Details table, Cards, Gallery, Thumbnails, Carousel, Board, Timeline and A to Z. A **View** button (eye icon) in the top bar offers them in every app with a collection: the 187 record apps plus Docs, Sheets, Slides, Calendar, Tasks, Notes, Projects, Contacts, Bookmarks and Files. The choice is remembered for each app, and *Original view* goes back. Each item in every view is a real link, so the right-click menu works there too. The palette command is *View as…*.
 
-**Template gallery on the default page of Docs, Sheets and Slides.** Every template appears as a picture at the top of the page, with a blank card first, search, a category filter, the same ten views (Thumbnails by default), a *Preview* button and one click to start. Pictures are drawn as they scroll into view. *Hide* collapses the gallery and remembers it; *Open gallery* opens the existing full dialog.
+**Template gallery on the default page and the landing page of Docs, Sheets and Slides.** Every template appears as a picture, with a blank card first. The gallery has search, a category filter (including Favorites and Recently used), sorting, the same ten views (Thumbnails by default), a small *Preview* eye icon and a ☆ for favorites. One click starts a template. Pictures are drawn as they scroll into view. On the app page, *Hide* collapses the gallery and remembers that choice; *Open gallery* opens the full dialog. The scaled preview on landing pages never contains the gallery, because nothing in that preview can be clicked.
 
 Tests: `tests/stub/run.py` and `run2.py` check the above against a small stand-in for the app shell (Python Playwright, `CHROME_PATH` set to a Chrome binary).
