@@ -506,6 +506,48 @@ Honest limits:
 - Cross-sheet references still do not exist in the formula engine; linked tables (35) are the substitute.
 - XLSX export may carry the leading apostrophe of text cells.
 
+### Ribbon for Docs, Sheets and Slides
+
+Docs, Sheets and Slides now open with an Office-style ribbon under the title bar: a **File** menu and tabs of grouped controls, with Undo, Redo and a collapse arrow at the right (double-click a tab to collapse too; the choice and the last tab are remembered). The old formatting rows are hidden while the ribbon is shown; the title bar, Plus, Import and More buttons stay.
+
+| Editor | Tabs | What the ribbon adds |
+|---|---|---|
+| **Docs** | Home, Insert, Layout, Review, View | Font and size lists, grow/shrink, bold, italic, underline, strikethrough, subscript, superscript, highlight and font colour palettes, change case, bullets, numbering, checklist, indents, four alignments, line and paragraph spacing, a styles gallery (Normal, three headings, Quote, Code), a table-size grid, page break, symbol picker, page width, margins, columns and zoom |
+| **Sheets** | Home, Insert, Formulas, Data, View | Font, size and colours, underline, strikethrough, borders (including thick), wrap text, vertical alignment, indent, number formats (Number, Currency, Accounting, dates, time, Percentage, Scientific) with increase and decrease decimals, format painter, cell styles, format as table, AutoSum with Average, Count, Max and Min, a function library by category, and View options (gridlines, headings, formula bar, status bar, zoom). The Formulas and Data tabs also open the Sheets Power features |
+| **Slides** | Home, Insert, Design, Transitions, Slide Show, Review, View | New slide with a layout list, layout, duplicate, delete, move, bold, italic, strikethrough, highlight, code, bullets, numbering, indent, per-slide alignment and text size, picture, table, link, quote, symbol, theme gallery, accent colours, background, transitions, present from the start or the current slide, hide slide, deck check, and thumbnail, editor-panel and slide-sorter views |
+
+How it works: the ribbon is added by `js/apps/ribbon.js` on top of the existing editors. Where an editor already had the command, a ribbon button runs it (Sheets sort, fill, find and replace, charts; Docs links, images and tables; Slides layouts and export). New formatting is stored with the item: extra cell formats in the sheet's `fmt`, and slide alignment and text size on the slide.
+
+Limits:
+
+- **Export.** XLSX still carries only bold, italic, alignment, fill and the older number formats; the new font, colour, border, wrap and number formats show in GSD but are not exported. PPTX and PDF ignore slide alignment and text size (the on-screen view, present mode and HTML export use them). DOCX keeps what the Docs exporter already kept.
+- **Docs.** Typing-position changes such as a new font size are applied as you type; line spacing and indents change whole paragraphs. Page width, margins, columns and zoom are view settings kept in this browser, not saved in the document.
+- **Sheets.** There are no merged cells, and the clipboard buttons depend on the browser (Paste may ask you to press Ctrl+V instead). View settings are kept per browser, not per sheet.
+- **Slides.** There are no free-form shapes or text boxes, so there are no shape or arrange tools. Layouts stay fixed.
+- **Testing.** Tested only in headless Chrome against a stand-in for the three editors (91 checks), not in the real app. See `tests/ribbon.test.js`.
+
+### Landing pages and a ribbon on all 200 apps
+
+**Landing pages.** Clicking an app in the sidebar now opens that app's landing page (`#/landing/<app>`): its description, counts and insights, recent items, a New button and templates, and an Open app button that goes to the working screen. Clicking a section heading opens the section's landing page (`#/landing/~<Section>`) with every app in it as a card. The small arrow in a heading still opens and closes the section (so do the Left and Right arrow keys). `#/landing` is the home page that lists all sections. The File menu on the ribbon and the command palette lead back to these pages. Files: `js/apps/landing.js`.
+
+**Guide on each landing page.** Every app's landing page also has a live preview, a full feature list and numbered how-to steps (`js/apps/landing-guide.js`). The preview is the app's own screen drawn small with your current data; it cannot be clicked, and can be hidden or refreshed. For the 187 record apps the feature list and steps are generated from the app's own definition: its fields and calculated fields, views, charts, templates, insights, quick actions, linked apps and the 100 shared Plus tools, plus the features every record app shares. The 13 core apps use written lists that follow this README, plus their Plus tools read from the app. There are no screenshot image files.
+
+**Ribbon on every app.** All 200 apps (13 core and 187 record apps) get the ribbon from `js/apps/ribbon-all.js`, placed between the title bar and the app so it survives re-renders.
+
+| Apps | Tabs | What it does |
+|---|---|---|
+| 187 record apps | File, Home, Edit, Data, Share, View | Search box, filter, tag, sort and group lists, view switcher, New and From template, bulk actions on ticked rows, open-item actions (pin, duplicate, save as template, delete), charts and insights, import, exports of the list and of one item, and the shared Plus tools sorted onto the tabs by what they do. The app's own bar is hidden while the ribbon is shown. |
+| Core apps (Dashboard, Calendar, Tasks, Notes, Projects, Calculator, Tools, Contacts, Bookmarks, Files, and the Docs, Sheets and Slides lists) | File, Home, Plus tools, Share, View | Undo, Redo, search, landing page links, the app's own toolbar buttons repeated on Home, Plus tools by category, save and backup, print. The app's own toolbar stays visible. |
+| An open document, sheet or deck | unchanged | Keeps the editor ribbon described above. |
+
+Limits:
+
+- **Proxies.** Ribbon buttons click the app's own controls and menu items, found by their labels. A label that differs from what the code expects does nothing, and the ribbon says "not available here". These label matches are the most likely thing to need a fix.
+- **Core apps.** The Home tab copies whatever buttons the app's toolbar has when it is drawn (up to 18). That is a best guess and can miss or repeat controls.
+- **Landing pages** are not ribbon pages. They have their own buttons.
+- **Guide.** The live preview runs each app's own render into a small box. If an app's render depends on the full page, the preview shows a short message instead. The core-app lists are written by hand from the README and can drift from the code; the record-app lists follow the code.
+- **Testing.** Tested only in headless Chrome against a stand-in with a few stub apps (49 checks), plus the earlier 91 for the editor ribbons, not in the real app. See `tests/landing-ribbon.test.js`, which is written for the real app and checks all 200 apps but has never run.
+
 ### Word-style tools in Docs (717 new)
 
 Docs gains 717 tools in two files, searchable from the Plus button: font and character formatting, paragraph and spacing, lists and numbering, styles, page layout and view (A, 333 tools); inserts such as cover pages, callouts, equations and quick tables, SVG charts from tables, picture filters and shapes, table styles, formulas and sorting, table of contents, footnotes, captions, index, bibliography, mail merge and building blocks (B, 384 tools). Docs now has 917 Plus tools in total. These are tools in the editor, not a copy of Word: there is no real-time layout engine, tracked changes, or Word's own field codes.
@@ -527,6 +569,17 @@ Sheets now calculates 450 functions (it had about 70). The Excel function list h
 | Database | 12 | DSUM, DAVERAGE, DCOUNT, DGET, DMAX, DSTDEV |
 
 The engine also gained array constants (`{1,2;3,4}`), array arithmetic (`A1:A3*B1:B3` inside SUMPRODUCT, SUM and so on), whole-column and whole-row references (`A:A`, `1:1`, read up to row 5000), error literals (`#N/A`), omitted arguments (`IF(A1,,2)`), and wildcard criteria in the `*IF(S)` functions. The functions live in `js/core/formula-plus-a.js` to `-d.js` and register through `K.formula.FN`, `LAZY` and `META`.
+
+### Twenty overlay improvements (sidebar, data care, automations, comfort)
+
+Four files, loaded after `landing-guide.js`, change no base file: `nav-plus.js` (shared `K.gx` helpers plus sidebar), `care.js`, `flow.js`, `polish.js`.
+
+1. **Sidebar pins** (right-click an app, or Customize sidebar) show under Favorites. 2. **Hide apps** you never use. 3. **Reorder sections.** 4. **Filter box** above the sidebar. 5. **Recent apps** group.
+6. **Storage meter** in the sidebar with a warning at 80% (70% on the 5 MB fallback). 7. **Backup reminder** bar after 14 days (snoozable). 8. **Backup folder**: a dated file is written about once a day, newest 7 kept (Chromium-based browsers only). 9. **Move to another device** wizard, with a "check a backup file" comparison. 10. **Data health** page `#/health`. 11. **Error log** kept in this browser, with a copyable report. 12. **Self-check** draws every app, view and landing page off screen and lists failures.
+13. **Automations** `#/flow`: when a record is created or changed, show a message, create a record elsewhere, or set a field. 14. **Recipes** to start from. 15. **Insights overview** `#/insights`, with pinning to Home. 16. **Quick capture**, Alt+Shift+N. 17. **Home** gets a Today list, pinned numbers and recently changed records.
+18. **Accessibility pass**: skip link, labels on icon buttons, landmarks, visible focus, reduced motion. 19. **Touch and small screens**: larger targets, ribbon scrolls sideways. 20. **First-run tour** and "What's new in this build".
+
+**Testing.** 39 checks in headless Chrome against a stand-in with a few stub apps, not in the real app. `tests/gx.test.js` is written for the real app and has never run. Unverified there: the `K.db.on` event shape that automations rely on, whether the new pages show in the launcher or sidebar, and the folder backup and storage estimate (browser features).
 
 ### GSD 4.1: 10 improvements to every app
 
@@ -863,6 +916,14 @@ js/apps/docs-plus.js, sheets-plus.js, slides-plus.js, notes-plus.js  the first 1
 js/apps/docs-plus2.js, sheets-plus2.js, slides-plus2.js, notes-plus2.js  100 more Plus tools for each editor, each with an Import group (load after the first batch)
 js/apps/docs-word-a.js, docs-word-b.js  717 Word-style tools for Docs (font, paragraph, lists, styles, page layout, view; inserts, pictures, tables, references, mail merge)
 js/apps/power-core.js, power-formula.js, power-data.js, power-analysis.js, power-out.js  Sheets Power (40 features)
+js/apps/ribbon.js     Office-style ribbon for Docs, Sheets and Slides (loads after power-out.js)
+js/apps/landing.js    Landing pages for every app and section; sidebar links (loads after ribbon.js)
+js/apps/landing-guide.js  Preview, feature list and how-to on each app's landing page (loads after landing.js)
+js/apps/ribbon-all.js  Ribbon for all 200 apps (loads after landing.js)
+js/apps/nav-plus.js    K.gx helpers and sidebar pins, hide, order, filter, recents (loads after landing-guide.js)
+js/apps/care.js        Storage meter, backup reminder and folder, move wizard, data health, error log, self-check
+js/apps/flow.js        Automations, insights overview, quick capture, Home strip
+js/apps/polish.js      Accessibility, touch comfort, first-run tour
 js/apps/pivot-plus-a.js .. pivot-plus-d.js  pivot extensions: aggregations, show-as modes, grouping, derived fields, record filters, data steps, post-processing, styles, colour rules, charts, export and a searchable tool catalogue (PT+ button)
 js/apps/function-browser.js  Insert function browser (fx button) for Sheets
 js/apps/pivot.js       pivot tables for Sheets (K.pivot): engine, builder, refresh, drill-down (loads after the Plus files)
@@ -900,6 +961,9 @@ Fourteen automated suites run in headless Chrome against the `file://` build. Th
 | Pivot | `tests/pivot.test.js` | 29 checks: the engine (totals, cross-tabs, subtotals, date and number grouping, calculated fields, filters, top N, percent of total, compact layout, missing fields); the toolbar button and menu; the builder and its preview; creating on a new sheet and in place; refresh after the source changes; drill-down; overlap protection; deleting. Passed only against a stub page (see below), not the real app. |
 | Pivot Plus | `tests/pivotplus.test.js` | Engine checks and a run of every catalogue tool. Run only against a stub K: about 100 unit checks (7 of my stub expectations were still wrong when I stopped, not engine faults) and all 1,024 tools ran without error. Not run in the real app. |
 | Sheets Power | `tests/power.test.js` | Written for the real app but never run there. The logic was run against a stub K in Node (watcher, rules, statistics vs SciPy, forecasts, publish, diff, reports) and the sandbox in headless Chrome. |
+| Ribbon | `tests/ribbon.test.js` | Written for the real app but never run there. The ribbon code passed 91 checks in headless Chrome against a stand-in for the Docs, Sheets and Slides editors (formatting, palettes, borders, number formats, layouts, themes, menus, re-render). |
+| Sidebar, care, automations, comfort | `tests/gx.test.js` | Written for the real app but never run there. 39 stub checks passed in headless Chrome. |
+| Landing and all-app ribbon | `tests/landing-ribbon.test.js` | Written for the real app but never run there. The code passed 49 checks in headless Chrome against a stand-in with a few stub apps (sidebar links, section pages, ribbon mounting, proxies, file menu). |
 | Docs Word tools | `tests/docsword.test.js` | Runs all 717 new tools on a sample document and checks for errors. Passed only against a stub page; not run in the real app. |
 | Formulas | `tests/formulas.test.js` | 17 checks, 302 of them formula spot checks (values taken from Excel documentation or worked by hand) across every category, plus old formulas, errors in ranges, arrays, whole-column references, and the Insert function browser. `tests/formulas-cases.json` holds the cases. Passed only against a stub page, not the real app. |
 
