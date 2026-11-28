@@ -82,7 +82,9 @@
     const dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     const w = S.ws();
-    document.documentElement.style.setProperty('--accent', (w && w.accent) || '#2f5bea');
+    /* '#2f5bea' was the stored default before 4.2: leave it to the theme so light and dark each get a tuned accent */
+    const acc = w && w.accent && String(w.accent).toLowerCase() !== '#2f5bea' ? w.accent : '';
+    if (acc) document.documentElement.style.setProperty('--accent', acc); else document.documentElement.style.removeProperty('--accent');
     if (K.applyPrefs) K.applyPrefs();
   };
   S.toggleTheme = () => {

@@ -11,6 +11,7 @@
   /* Appearance */
   def('Appearance', 'uiScale', 'Interface scale', 'select', '100', sel([['90', '90%'], ['100', '100%'], ['110', '110%'], ['125', '125%']]));
   def('Appearance', 'uiFont', 'Interface font', 'select', 'system', sel([['system', 'System sans'], ['humanist', 'Humanist'], ['serif', 'Serif'], ['mono', 'Monospace']]));
+  def('Appearance', 'cornerStyle', 'Corner style', 'select', 'rounded', sel([['rounded', 'Rounded'], ['square', 'Square (classic)']]));
   def('Appearance', 'density', 'Density', 'select', 'normal', sel([['compact', 'Compact'], ['normal', 'Normal'], ['comfortable', 'Comfortable']]));
   def('Appearance', 'lineHeight', 'Line height', 'select', '1.45', sel([['1.3', 'Tight'], ['1.45', 'Normal'], ['1.6', 'Relaxed']]));
   def('Appearance', 'sidebarWidth', 'Sidebar width (px)', 'number', 220, num(170, 340, 10));
@@ -204,7 +205,7 @@
     st.setProperty('--lh', p('lineHeight'));
     const z = (+p('uiScale') || 100) / 100;
     st.setProperty('--zoom', z);
-    const cls = { 'p-compact': p('density') === 'compact', 'p-comfortable': p('density') === 'comfortable', 'p-contrast': p('highContrast'), 'p-nomotion': p('reduceMotion'), 'p-thinscroll': p('thinScrollbars'), 'p-tnum': p('tabularNumbers'), 'p-nokbd': !p('showKbdHints'), 'p-zoom': z !== 1 };
+    const cls = { 'p-compact': p('density') === 'compact', 'p-comfortable': p('density') === 'comfortable', 'p-contrast': p('highContrast'), 'p-nomotion': p('reduceMotion'), 'p-thinscroll': p('thinScrollbars'), 'p-tnum': p('tabularNumbers'), 'p-nokbd': !p('showKbdHints'), 'p-zoom': z !== 1, 'p-square': p('cornerStyle') === 'square' };
     Object.keys(cls).forEach((c) => de.classList.toggle(c, !!cls[c]));
     const hide = { '#tb-title': !p('showAppTitle'), '.tb-search': !p('showSearchBar'), '#btn-undo': !p('showUndoButtons'), '#btn-redo': !p('showUndoButtons'), '#save-status': !p('showSaveStatus'), '[data-act="theme"]': !p('showThemeButton'), '.tb-new': !p('showNewButton'), '.sb-ws': !p('showWorkspaceSwitcher'), '#pinned': !p('showPinned'), '.sb-section-title': !p('showPinned'), '.sb-data': !p('showDataButtons') };
     Object.keys(hide).forEach((s) => U.$$(s).forEach((el) => el.classList.toggle('p-hide', !!hide[s])));
