@@ -1,0 +1,30 @@
+// QA pass 20: the Beyond tabs in Sheets, Docs and Slides. Written for the real app. NOT run there.
+const path = require('path');
+const APP_URL = process.env.APP_URL || 'file://' + path.resolve(__dirname, '..', 'index.html').replace(/\\/g, '/');
+const { chromium } = require('playwright');
+const ok = (n, c, extra = '') => console.log((c ? 'PASS ' : 'FAIL ') + n + (extra ? ' :: ' + extra : ''));
+(async () => {
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+  const page = await (await browser.newContext({ viewport: { width: 1400, height: 900 } })).newPage(); const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  await page.goto(APP_URL); await page.waitForTimeout(1500);
+  const ev = (fn, arg) => page.evaluate(fn, arg);
+  ok('beyond: modules loaded', await ev(() => !!(K.beyondSheets && K.beyondDocs && K.beyondSlides)));
+  const open = async (app, col, seed) => { const id = await ev(([c, s]) => { const it = K.db.create(c, s); return it.id; }, [col, seed]); await ev(([a, i]) => { location.hash = '#/' + a + '/' + i; }, [app, id]); await page.waitForTimeout(500); return id; };
+  const dlgText = async () => ev(() => (document.querySelector('.gx-dlg') || { innerText: '' }).innerText);
+  const close = () => ev(() => document.querySelectorAll('.gx-dlg').forEach((x) => x.remove()));
+  const sid = await open('sheets', 'sheets', { title: 'beyond probe', cells: { A1: 'Name', B1: 'Amt', A2: 'x', B2: '5', A3: 'x', B3: '6' } });
+  ok('sheets: Beyond tab present', await ev(() => [...document.querySelectorAll('.view-sheets .rb-tab')].some((t) => /Beyond/.test(t.textContent))));
+  await ev(() => K.beyondSheets.profile()); ok('sheets: data profile opens', /Data profile/.test(await dlgText())); await close();
+  await ev(() => K.beyondSheets.audit()); ok('sheets: formula audit opens', /Formula audit|No errors/.test(await dlgText())); await close();
+  const did = await open('docs', 'docs', { title: 'beyond probe', html: '<p>' + 'The report was written by the team and it is quite long enough to measure reading ease properly. '.repeat(4) + '</p>' });
+  ok('docs: Beyond tab present', await ev(() => [...document.querySelectorAll('.view-docs .rb-tab')].some((t) => /Beyond/.test(t.textContent))));
+  await ev(() => K.beyondDocs.readability()); ok('docs: readability opens', /reading ease/.test(await dlgText())); await close();
+  const kid = await open('slides', 'decks', { title: 'beyond probe' });
+  ok('slides: Beyond tab present', await ev(() => [...document.querySelectorAll('.view-slides .rb-tab')].some((t) => /Beyond/.test(t.textContent))));
+  await ev(() => K.beyondSlides.audit()); ok('slides: deck audit opens', /Deck audit/.test(await dlgText())); await close();
+  await ev((a) => { a.forEach(([c, i]) => K.db.remove(c, i)); }, [['sheets', sid], ['docs', did], ['decks', kid]]);
+  ok('no page or console errors', errs.length === 0, errs.slice(0, 3).join(' | '));
+  await browser.close();
+})().catch((e) => { console.log('FAIL crash :: ' + e.message); process.exit(1); });

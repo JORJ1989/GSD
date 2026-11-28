@@ -581,6 +581,54 @@ Four files, loaded after `landing-guide.js`, change no base file: `nav-plus.js` 
 
 **Testing.** 39 checks in headless Chrome against a stand-in with a few stub apps, not in the real app. `tests/gx.test.js` is written for the real app and has never run. Unverified there: the `K.db.on` event shape that automations rely on, whether the new pages show in the launcher or sidebar, and the folder backup and storage estimate (browser features).
 
+### Beyond Office: 45 features Excel, Word and PowerPoint do not have
+
+A new ribbon tab in each editor (Beyond Excel, Beyond Word, Beyond PowerPoint) and a palette command for each (`Sheets: …`, `Docs: …`, `Slides: …`). Files: `js/apps/beyond-sheets.js`, `beyond-docs.js`, `beyond-slides.js` (load after `ribbon-all.js`). They edit the open item through `K.db`, and every change can be undone.
+
+- **Sheets:** data profile; explain a formula in plain words; formula audit (errors, hard-coded numbers, loose lookups); one-click clean (spaces, hidden characters, numbers stored as text); normalise mixed dates to YYYY-MM-DD; fill blanks down; highlight duplicate rows; find outliers; random 10% sample; explode a list in a cell into rows; rank column; text sparklines; mask emails, card, ID and phone numbers; copy as Markdown, JSON or SQL; snapshot and compare (with restore). Rank and sparklines write to the column on the right and refuse if it is not empty.
+- **Docs:** readability (Flesch ease and grade); highlight passive phrases and filler words; long sentences; repeated and doubled words; reading and speaking time; clean pasted text; smart typography; link address check; acronym glossary; action items; heading case; consistency check (US/UK spelling, number and date styles, hyphenation, capitals); redact personal data; TL;DR from your own sentences; focus mode. Highlights are real marks in the document until you press Clear marks.
+- **Slides:** deck audit; pacing planner (minutes per slide); speaker script; auto agenda; split crowded slides; notes starters; closing takeaways slides; appendix to the end; contrast check; add slides from an outline; find and replace across titles, bullets and notes; snapshot and compare (with restore); copy as handout; title case fixer; jargon finder.
+
+**Parity with Microsoft Office.** This build does not claim every Excel, Word or PowerPoint feature. The base editors were not available to compare line by line, so a feature-by-feature gap list still has to be made from `docs.js`, `sheets.js` and `slides.js`.
+
+**Testing.** 75 checks in headless Chrome against a stand-in editor page, not in the real app. `tests/beyond.test.js` is written for the real app and has never run. Spelling, passive-voice, readability and summary logic are simple English rules, not language models.
+
+### 100 Docs, 100 Sheets and 100 Slides templates
+
+`js/apps/templates-core.js` (gallery and creation), `templates-docs.js`, `templates-sheets.js`, `templates-slides.js` (load after `beyond-slides.js`). Open the gallery from **File > New from template** in Docs, Sheets or Slides, from the **Beyond** tab (Templates group), or from the palette ("Docs: New from template", "Sheets: New from template", "Slides: New from template"). It has search, a category filter and a preview; **Use this template** creates a new document, spreadsheet or presentation and opens it. The Slides preview shows each slide's title and first lines.
+
+- **Docs (100):** letters (10), meetings (8), business (12), reports (10), projects (10), HR (12), agreements (8), education (10), personal (12), marketing (8). Placeholders are in [square brackets]. The agreements are general starting points, not legal advice.
+- **Sheets (100):** finance (16), sales (15), projects (10), HR (10), operations (10), marketing (6), education (8), personal (13), tech (6), analysis (6). Each has a styled header, number formats, banded rows, working formulas, sample rows, blank formatted rows, and a totals row or side calculations where they help. Formulas on blank rows stay empty until you type inputs.
+
+- **Slides (100):** business (13), sales and marketing (11), startup and investor (8), projects (11), teams and HR (8), education (13), training and workshops (8), product and tech (8), personal and events (12), community and nonprofit (8). Each is a full deck of 4 to 12 slides with a theme (light, dark, accent or paper), an accent colour, a mix of title, content, two-column, section, quote and statement slides, prompts in square brackets and speaker notes. Examples: company overview, quarterly review, seed pitch deck, sales kickoff, project kickoff, sprint retrospective, lesson, thesis defense, safety training, release notes, wedding slideshow, fundraising appeal.
+
+**Testing.** 51 checks in headless Chrome against a stand-in page (25 for Docs and Sheets, 26 for Slides), plus evaluation of every formula in all 100 sheet templates with the real formula engine (no error values). Not run in the real app. `tests/templates.test.js` is written for the real app and has never run. Unverified there: that `K.db.create` accepts the fields these templates provide (including the deck fields for Slides, saved in the `decks` collection and opened at `#/slides/<id>`), how each style looks in the real grid, and how the themes and layouts look in the real slide editor.
+
+### 500 more calculator tools
+
+`js/apps/calc500-core.js` (engine and panel), `calc500-a.js`, `calc500-b.js`, `calc500-c.js` (the tools). A searchable panel appears under the Calculator tab, below the keys and History. Pick a tool, change the starting values if you like, and press **Calculate** (or Enter). **Use in calculator** puts a numeric result in the expression field, **Add to history** records it in History, **Copy** copies the answer, and the star saves a favorite. The palette has "Calculator: open the extra tools". Favorites and the 25 most recent tools are kept in your data. No tool uses `eval` or `new Function`; each one is an ordinary function, so the strict content security policy is not a problem.
+
+Every tool has starting values, so it works the moment you open it. Bad input gives a plain message ("Enter a number for Radius") and never a blank result. Lists accept commas, spaces or new lines.
+
+| Category | Tools | Examples |
+| --- | --- | --- |
+| Constants | 60 | Speed of light, Planck, Boltzmann, Avogadro, G, Earth and Sun data, golden ratio, Euler's number, Planck units |
+| Maths | 75 | Nth root, logarithms to any base, rounding to figures, fractions and ratios, quadratic and 2-equation solvers, determinants, complex numbers, sequences, polynomials (value, derivative, integral), vectors, hyperbolic and inverse trig |
+| Numbers | 46 | Primes, factors and divisors, totient, GCD and LCM of lists, Fibonacci, Catalan, Bell, Stirling, partitions, nCr and nPr in several forms, Collatz, modular exponent and inverse, Bezout, Chinese remainder, Pascal's triangle, Josephus, base conversion |
+| Statistics | 53 | Mean, median, mode, spread, quartiles and fences, z-scores, skewness, kurtosis, regression and correlation, normal, binomial, Poisson, geometric, hypergeometric and exponential distributions, confidence intervals, sample size, chi-square, Bayes, dice, birthday paradox |
+| Geometry | 53 | Circle, sector, segment, ellipse, polygons, triangles from sides, angles or points, the five regular solids, cone frustum, torus, capsule, circle through three points, great-circle distance, partly filled tank, slope and grade |
+| Physics | 51 | Motion, projectiles, forces, energy, circular motion, orbits and escape velocity, pressure, gases, heat, circuits, waves, Doppler, lenses, Snell's law, photons, relativity, pendulum and spring, torque, stopping distance |
+| Science | 22 | Molar mass from any formula (with brackets), moles, molarity, dilution, pH, buffers, decay, Beer-Lambert, osmotic pressure, gas density, electrolysis |
+| Finance | 40 | Simple, compound and continuous interest, effective rate, savings and annuities, loans and extra payments, time to a goal, retirement nest egg, inflation, CAGR, ROI, break-even, margins, discounts, tax, tips, NPV, IRR, depreciation, bonds, position size |
+| Dates | 26 | Weekday, week number, add days, months or working days, gaps in years, months and days, Nth weekday of a month, Easter, Julian day, Unix time, time arithmetic, pace and finish times |
+| Code | 28 | Binary, hex and two's complement, bitwise operations, subnets and masks, colour conversion and contrast, Base64, percent-encoding, text statistics, Luhn and ISBN checks, float breakdown, download time, password entropy, dice |
+| Everyday | 30 | BMI, calorie needs, heart-rate zones, body-fat estimate, due date, sleep cycles, trip fuel cost, paint, tiles, concrete, gravel, stairs, roof pitch, recipe scaling, unit prices, battery life, screen density, wind chill, heat index, dew point |
+| Convert | 16 | Torque, power, force, density, illuminance, radiation dose, typography, data rate, cooking volume and weight, tire and weather pressure, oven temperature, shoe size, degrees-minutes-seconds, Beaufort |
+
+The health, finance and legal-style tools are general estimates, not medical, financial or legal advice. The shoe-size and body-fat tools are rough guides.
+
+**Testing.** 202 checks in plain Node (`tests/calc500.test.js`): the registry (500 unique tools, 12 categories, no `eval`), every tool run with its starting values for a clean result, input errors, and about 170 known answers (for example 52 choose 5 = 2,598,960, Easter 2027 = 28 March, a 250,000 loan at 6.5% for 30 years = 1,580.17 a month, the molar mass of Ca(OH)2 = 74.092). 41 more checks in headless Chrome against a stand-in calculator page for the panel (search, filters, Calculate, Use in calculator, History, favorites, recent, text escaping, no duplicate panel after re-renders, no horizontal overflow at 380 px). Not run in the real app. `tests/calc500-app.test.js` is written for the real app and has never run. Unverified there: how the panel looks beside the real keys and History card, that `K.db.setSetting('calc500', ...)` and the History entry fit the real settings, and that the panel survives the real calculator's re-renders. Two tools use randomness (Roll dice) or today's date (Days until a date), so their results change. "500" counts distinct named tools, each with its own inputs; several give more than one answer.
+
 ### GSD 4.1: 10 improvements to every app
 
 Version 4.1 adds 10 improvements to each of the 113 apps that existed at the time. Everything still runs offline with no network access. The 87 apps added later share the engine improvements (group by, saved views, templates, bulk edit, inline editing and keyboard navigation) and come with their own templates, insights and quick actions.
@@ -924,6 +972,9 @@ js/apps/nav-plus.js    K.gx helpers and sidebar pins, hide, order, filter, recen
 js/apps/care.js        Storage meter, backup reminder and folder, move wizard, data health, error log, self-check
 js/apps/flow.js        Automations, insights overview, quick capture, Home strip
 js/apps/polish.js      Accessibility, touch comfort, first-run tour
+js/apps/beyond-sheets.js / beyond-docs.js / beyond-slides.js  15 extra features each in a Beyond tab (loads after ribbon-all.js)
+js/apps/templates-core.js / templates-docs.js / templates-sheets.js / templates-slides.js  Template gallery with 100 Docs, 100 Sheets and 100 Slides templates
+js/apps/calc500-core.js / calc500-a.js / calc500-b.js / calc500-c.js  500 more calculator tools in a searchable panel under the Calculator
 js/apps/pivot-plus-a.js .. pivot-plus-d.js  pivot extensions: aggregations, show-as modes, grouping, derived fields, record filters, data steps, post-processing, styles, colour rules, charts, export and a searchable tool catalogue (PT+ button)
 js/apps/function-browser.js  Insert function browser (fx button) for Sheets
 js/apps/pivot.js       pivot tables for Sheets (K.pivot): engine, builder, refresh, drill-down (loads after the Plus files)
@@ -962,6 +1013,9 @@ Fourteen automated suites run in headless Chrome against the `file://` build. Th
 | Pivot Plus | `tests/pivotplus.test.js` | Engine checks and a run of every catalogue tool. Run only against a stub K: about 100 unit checks (7 of my stub expectations were still wrong when I stopped, not engine faults) and all 1,024 tools ran without error. Not run in the real app. |
 | Sheets Power | `tests/power.test.js` | Written for the real app but never run there. The logic was run against a stub K in Node (watcher, rules, statistics vs SciPy, forecasts, publish, diff, reports) and the sandbox in headless Chrome. |
 | Ribbon | `tests/ribbon.test.js` | Written for the real app but never run there. The ribbon code passed 91 checks in headless Chrome against a stand-in for the Docs, Sheets and Slides editors (formatting, palettes, borders, number formats, layouts, themes, menus, re-render). |
+| Templates | `tests/templates.test.js` | Written for the real app but never run there. 51 stub checks passed and all 100 sheet templates evaluate with no formula errors. |
+| Calculator 500 | `tests/calc500.test.js`, `tests/calc500-app.test.js` | The Node file runs anywhere (202 checks, passed). The app file is written for the real app and has never run there; 41 stub checks passed in headless Chrome. |
+| Beyond Office tabs | `tests/beyond.test.js` | Written for the real app but never run there. 75 stub checks passed in headless Chrome. |
 | Sidebar, care, automations, comfort | `tests/gx.test.js` | Written for the real app but never run there. 39 stub checks passed in headless Chrome. |
 | Landing and all-app ribbon | `tests/landing-ribbon.test.js` | Written for the real app but never run there. The code passed 49 checks in headless Chrome against a stand-in with a few stub apps (sidebar links, section pages, ribbon mounting, proxies, file menu). |
 | Docs Word tools | `tests/docsword.test.js` | Runs all 717 new tools on a sample document and checks for errors. Passed only against a stub page; not run in the real app. |

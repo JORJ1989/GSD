@@ -6,7 +6,10 @@
   "scripts": {
     "test": "node tests/run-all.js",
     "test:landing": "node tests/run-all.js landing-ribbon",
-    "test:gx": "node tests/run-all.js gx"
+    "test:beyond": "node tests/run-all.js beyond",
+    "test:gx": "node tests/run-all.js gx",
+    "test:templates": "node tests/run-all.js templates",
+    "test:calc": "node tests/run-all.js calc500"
   },
   "devDependencies": {
     "playwright": "^1.40.0"

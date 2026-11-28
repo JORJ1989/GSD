@@ -1,0 +1,37 @@
+// Calculator panel in the real app. Written for the real app and never run there; the stand-in page version (41 checks) passed.
+const path = require('path');
+const APP_URL = process.env.APP_URL || 'file://' + path.resolve(__dirname, '..', 'index.html').replace(/\\/g, '/');
+const { chromium } = require('playwright');
+const ok = (n, c, extra = '') => console.log((c ? 'PASS ' : 'FAIL ') + n + (extra ? ' :: ' + extra : ''));
+(async () => {
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+  const page = await (await browser.newContext({ viewport: { width: 1400, height: 900 } })).newPage(); const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  await page.goto(APP_URL + '#/calculator'); await page.waitForTimeout(1800);
+  const ev = (fn, arg) => page.evaluate(fn, arg);
+  ok('calc500: 500 tools registered in 12 categories', await ev(() => K.calc500.tools.length === 500 && K.calc500.cats.length === 12));
+  ok('calc500: panel appears under the calculator', (await page.locator('[data-cx500]').count()) === 1);
+  ok('calc500: panel is inside the calculator wrapper', await ev(() => !!document.querySelector('.calc-wrap [data-cx500]')));
+  await page.fill('[data-cxq]', 'loan payment'); await page.waitForTimeout(100);
+  await page.locator('[data-cxlist] button', { hasText: 'Loan payment' }).first().click(); await page.waitForTimeout(100);
+  ok('calc500: loan tool shows a monthly payment', /1580\.1/.test(await page.locator('[data-cxout]').innerText()));
+  await page.fill('[data-cxq]', 'circle from radius'); await page.locator('[data-cxlist] button').first().click();
+  await page.fill('[data-cxarg="r"]', '10'); await page.click('[data-cxgo]');
+  await page.click('[data-cxuse]'); await page.waitForTimeout(100);
+  ok('calc500: result goes into the real expression field', await ev(() => document.querySelector('input[data-expr]').value === '314.159265359'));
+  ok('calc500: the real calculator previews it', /314\.159/.test(await page.locator('[data-res]').innerText()));
+  const h0 = await ev(() => (K.db.settings.calcHistory || []).length);
+  await page.click('[data-cxhist]'); await page.waitForTimeout(400);
+  ok('calc500: history grew by one entry', (await ev(() => (K.db.settings.calcHistory || []).length)) === h0 + 1);
+  ok('calc500: panel is still there after the calculator re-rendered', (await page.locator('[data-cx500]').count()) === 1);
+  ok('calc500: History card still lists the entry', /Circle from radius/.test(await page.locator('.calc-tape').innerText()));
+  await page.click('[data-t="conv"]'); await page.waitForTimeout(300);
+  ok('calc500: not shown on the Converter tab', (await page.locator('[data-cx500]').count()) === 0);
+  await page.click('[data-t="calc"]'); await page.waitForTimeout(300);
+  ok('calc500: back on the Calculator tab it returns once', (await page.locator('[data-cx500]').count()) === 1);
+  ok('calc500: no horizontal page overflow', await ev(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await ev(() => K.db.setSetting('calcHistory', []));
+  ok('no page or console errors', errs.length === 0, errs.slice(0, 3).join(' | '));
+  await browser.close();
+})().catch((e) => { console.log('FAIL crash :: ' + e.message); process.exit(1); });
