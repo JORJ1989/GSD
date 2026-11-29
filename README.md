@@ -15,7 +15,7 @@ That is 200 apps in all (13 core apps, including the 104-tool Tools app, plus 18
 
 GSD has no build step and no dependencies. It makes no network requests, loads no CDNs or web fonts, and has no tracking. A Content Security Policy in `index.html` blocks all outgoing connections (`connect-src 'none'`). Every export, including DOCX, XLSX, PPTX and PDF, is generated inside the browser.
 
-Version 4.2.0 (see [GSD 4.2](#gsd-42-template-fixes-page-tools-for-every-app-and-a-new-look)). GSD was previously named Keystone; see [Upgrading from Keystone](#8-upgrading-from-keystone).
+Version 5.0.0 gives the app a clean, minimal look in light and dark: neutral surfaces, thin borders and one accent color. Layout and behavior are the same as in 4.2 (see [GSD 4.2](#gsd-42-template-fixes-page-tools-for-every-app-and-a-new-look)). GSD was previously named Keystone; see [Upgrading from Keystone](#8-upgrading-from-keystone).
 
 ---
 
@@ -43,7 +43,7 @@ Each way keeps its own data, because the browser stores data per address. Use **
 | **Android** (`GSD-Android.zip`) | Install **GSD.apk**. The app runs entirely on the phone and has no internet permission. Exports go to Downloads/GSD. The project is in `android/`. |
 | **Single file** (`GSD-single.html`) | The whole app in one HTML file, to open from anywhere. Build it with `python3 tools/build-single.py`. |
 
-`.github/workflows/build.yml` builds the Windows, Android and single-file packages on every push to `main`; download them from the run's **Artifacts**. Pushing a tag such as `v4.3` also attaches them to a GitHub Release.
+`.github/workflows/build.yml` builds the Windows, Android and single-file packages on every push to `main`; download them from the run's **Artifacts**. Pushing a tag such as `v5.0` also attaches them to a GitHub Release.
 
 ## 2. Your data
 
@@ -1016,7 +1016,7 @@ Insights are calculated from the items shown, so they follow your filters. Saved
 ```
 index.html            launch file (shell markup, script includes, CSP)
 css/app.css           all styles: themes, preferences, responsive breakpoints
-css/refresh.css       the 4.2 look (tokens, corners, depth), linked at the end of <body> so it loads last
+css/refresh.css       the 5.0 look (tokens, corners, borders), linked at the end of <body> so it loads last
 js/core/util.js       helpers, HTML sanitizer, CSV parser, date formatting
 js/core/icons.js      inline SVG icons
 js/core/markdown.js   safe Markdown ⇄ HTML
