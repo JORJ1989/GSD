@@ -286,6 +286,10 @@ table.grid { border-collapse: separate; border-spacing: 0; font: 13px var(--font
 .grid .col-rs { position: absolute; right: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 4; }
 .grid thead th { overflow: visible; }
 .sheet-foot { display: flex; gap: 16px; padding: 4px 12px; font-size: 12px; color: var(--text-3); border-top: 1px solid var(--line); background: var(--surface); min-height: 26px; align-items: center; }
+.rb-tabs .rb-qa { position: sticky; right: 0; z-index: 3; display: flex; align-items: center; margin-left: auto; padding-left: 6px; background: var(--surface-2); box-shadow: -8px 0 8px -6px var(--surface-2); }
+.rb-tabs .rb-qa .rb-b[title^="Collapse"] { min-width: 30px; height: 26px; margin-bottom: 4px; background: var(--surface-3); color: var(--text-2); }
+.rb-tabs .rb-qa .rb-b[title^="Collapse"]:hover { color: var(--text); }
+.rb.collapsed + .sheet-bar { display: none !important; }
 .sheet-tabs { display: flex; align-items: center; gap: 4px; padding: 3px 8px; border-top: 1px solid var(--line); background: var(--surface-2); min-height: 34px; flex: none; }
 .sheet-tabs .st-list { display: flex; align-items: center; gap: 2px; overflow-x: auto; min-width: 0; scrollbar-width: thin; }
 .st-tab { display: inline-flex; align-items: center; flex: none; border: 1px solid transparent; border-radius: 6px; }

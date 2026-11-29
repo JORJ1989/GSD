@@ -299,7 +299,7 @@
     mkq('Undo (Ctrl+Z)', '↶', () => (def.undo ? def.undo() : undo()));
     mkq('Redo (Ctrl+Shift+Z)', '↷', () => (def.redo ? def.redo() : redo()));
     const col = U.h('<button class="rb-b" title="Collapse or expand the ribbon"><span class="rb-caret" style="font-size:10px">▲</span></button>');
-    col.onclick = () => { const c = el.classList.toggle('collapsed'); LS.set('collapsed', c); col.firstChild.textContent = c ? '▼' : '▲'; };
+    col.onclick = () => { const c = el.classList.toggle('collapsed'); LS.set('collapsed', c); col.firstChild.textContent = c ? '▼' : '▲'; col.title = c ? 'Show tools' : 'Hide tools'; };
     qa2.appendChild(col);
     tabs.appendChild(qa2);
     if (LS.get('collapsed', false)) { el.classList.add('collapsed'); col.firstChild.textContent = '▼'; }
