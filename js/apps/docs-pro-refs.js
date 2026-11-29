@@ -293,7 +293,7 @@
   };
   TA.insert = async () => { const r = await DP.form('Table of authorities', [{ name: 'cat', label: 'Category', type: 'select', value: 'All', options: ['All'].concat(TA.CATS) }, { name: 'passim', label: 'Use “passim” for five or more pages', type: 'checkbox', value: true }], 'Insert'); if (!r) return; DP.restore(); const html = '<div class="dp-toa" contenteditable="false" data-toa="' + esc(JSON.stringify(r)) + '"></div><p><br></p>'; if (DP.obj && DP.obj.put) DP.obj.put(html); else DP.insertHtml(html); TA.update(); DP.fire(); };
   TA.update = () => {
-    const e2 = ed(); const marks = Array.from(e2.querySelectorAll('.dp-ta'));
+    const e2 = ed(); if (!e2) return; const marks = Array.from(e2.querySelectorAll('.dp-ta'));
     const byLong = {}; marks.forEach((m) => { const d = DP.jsonAttr(m, 'data-ta', null); if (!d) return; const k = d.cat + '|' + d.long; const p = DP.fields && DP.fields.pageOf ? DP.fields.pageOf(m) : null; const pg = p ? p.num || p.i + 1 : 1; (byLong[k] = byLong[k] || { d, pages: new Set() }).pages.add(pg); });
     e2.querySelectorAll('.dp-toa').forEach((t) => {
       const o = DP.jsonAttr(t, 'data-toa', { cat: 'All', passim: true });
