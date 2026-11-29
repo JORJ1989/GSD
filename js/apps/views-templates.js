@@ -301,7 +301,7 @@
   const collection = (k) => {
     const d = defOf(k);
     if (d && K.types[d.col]) return { col: d.col, def: d, items: () => { try { return d.api.items(); } catch (e) { return K.db.all(d.col); } } };
-    const col = CORE_COL[k]; if (col && K.types[col]) return { col, items: () => K.db.all(col).filter((x) => !x.archived) };
+    const col = CORE_COL[k]; if (col && K.types[col]) return { col, items: () => K.db.all(col).filter((x) => !x.archived && !(col === 'sheets' && K.book.isTab(x))) };
     return null;
   };
   const describe = (c, items) => {

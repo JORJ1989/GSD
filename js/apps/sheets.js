@@ -36,33 +36,23 @@
     U.download(U.safeName(s.title) + '.csv', '﻿' + U.csvStringify(rows), 'text/csv');
   };
 
-  /* Re-map references in a formula with fn({r,c,absR,absC}) -> {r,c} | null (null => #REF!) */
-  const mapRefs = (raw, fn) => {
-    if (typeof raw !== 'string' || raw[0] !== '=') return raw;
-    let out = '', i = 0;
-    while (i < raw.length) {
-      if (raw[i] === '"') { const j = raw.indexOf('"', i + 1); const end = j < 0 ? raw.length : j + 1; out += raw.slice(i, end); i = end; continue; }
-      const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d+)/.exec(raw.slice(i));
-      if (m && !/[A-Za-z0-9_]/.test(raw[i - 1] || '') && !/^[A-Za-z0-9_(]/.test(raw.slice(i + m[0].length))) {
-        const res = fn({ r: +m[4] - 1, c: F.colIndex(m[2]) });
-        out += res ? m[1] + F.colName(res.c) + m[3] + (res.r + 1) : '#REF!';
-        i += m[0].length; continue;
-      }
-      out += raw[i++];
-    }
-    return out;
-  };
+  /* Re-map references in a formula with fn({r,c}) -> {r,c} | null (null => #REF!); see F.remap */
+  const mapRefs = (raw, fn, applies) => F.remap(raw, fn, applies);
 
   const sel = {}; // selection per sheet id (survives re-render)
 
   function detail(det, s0, ctx) {
     const id = s0.id;
     const S = () => K.db.get('sheets', id);
+    const B = K.book;
+    const rootId = B.root(s0).id;
+    const R = () => K.db.get('sheets', rootId);
+    lastBook[id] = rootId;
     let s = U.clone(S());
     const st = sel[id] || (sel[id] = { r: 0, c: 0, r2: 0, c2: 0 });
     const el = U.h(`<div style="display:flex;flex-direction:column;flex:1;min-height:0">
       <div class="toolbar">
-        <input class="title-inp" value="${esc(s.title)}" aria-label="Title">
+        <input class="title-inp" value="${esc(R().title)}" aria-label="Title">
         <button class="fmt-btn" data-f="b" title="Bold (Ctrl+B)"><b>B</b></button>
         <button class="fmt-btn" data-f="it" title="Italic (Ctrl+I)"><i>I</i></button>
         <button class="fmt-btn" data-al="al" title="Align left">⯇</button>
@@ -83,17 +73,18 @@
       </div>
       <div class="sheet-bar"><input class="inp sm cell-name" data-name aria-label="Cell"><span class="fx">fx</span><input class="inp sm formula" data-fx aria-label="Formula" placeholder="Value or =formula"></div>
       <div class="grid-wrap" tabindex="0"></div>
+      <div class="sheet-tabs"><button class="icon-btn" data-tab-add title="Add tab">${K.icon('plus')}</button><div class="st-list" role="tablist"></div></div>
       <div class="sheet-foot"><span data-stat></span></div>
     </div>`);
     det.appendChild(el);
-    det.appendChild(UI.linksPanel('sheets', id));
+    det.appendChild(UI.linksPanel('sheets', rootId));
     if (!K.pref('sheetsShowStats')) el.querySelector('.sheet-foot').hidden = true;
     const wrap = el.querySelector('.grid-wrap');
     const fx = el.querySelector('[data-fx]'), nameBox = el.querySelector('[data-name]');
     const title = el.querySelector('.title-inp');
-    title.addEventListener('input', U.debounce(() => { K.db.update('sheets', id, { title: title.value }, { silent: true, coalesce: 'title', label: 'Rename' }); ctx.refreshList(); }, 300));
+    title.addEventListener('input', U.debounce(() => { K.db.update('sheets', rootId, { title: title.value }, { silent: true, coalesce: 'title', label: 'Rename' }); ctx.refreshList(); }, 300));
 
-    let ev = F.evaluator(s.cells);
+    let ev = F.evaluator(s.cells, id);
     const tds = [];
     const build = () => {
       const colW = s.colW || {};
@@ -142,7 +133,7 @@
       }
       return '';
     };
-    const paintAll = () => { ev = F.evaluator(s.cells); for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) paintCell(r, c); stats(); };
+    const paintAll = () => { ev = F.evaluator(s.cells, id); for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) paintCell(r, c); stats(); };
     const rng = () => ({ r0: Math.min(st.r, st.r2), r1: Math.max(st.r, st.r2), c0: Math.min(st.c, st.c2), c1: Math.max(st.c, st.c2) });
     const paintSel = () => {
       U.$$('td.sel, td.cur', wrap).forEach((t) => t.classList.remove('sel', 'cur'));
@@ -293,6 +284,7 @@
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key;
       const arrows = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+      if (e.altKey && (k === 'PageUp' || k === 'PageDown')) { e.preventDefault(); const list = B.tabs(id), t = list[list.findIndex((x) => x.id === id) + (k === 'PageUp' ? -1 : 1)]; if (t) openTab(t.id); return; }
       if (arrows[k]) {
         e.preventDefault();
         let [dr, dc] = arrows[k];
@@ -451,9 +443,10 @@
     const restructure = (label, mapAddr) => {
       const cells = {}, fmt = {};
       const remap = (p) => mapAddr(p.r, p.c);
-      Object.entries(s.cells).forEach(([a, v]) => { const p = F.parseAddr(a); const n = remap(p); if (n) cells[F.addr(n.r, n.c)] = mapRefs(v, remap); });
+      const mine = B.selfRefs(id);
+      Object.entries(s.cells).forEach(([a, v]) => { const p = F.parseAddr(a); const n = remap(p); if (n) cells[F.addr(n.r, n.c)] = mapRefs(v, remap, mine); });
       Object.entries(s.fmt).forEach(([a, v]) => { const p = F.parseAddr(a); const n = remap(p); if (n) fmt[F.addr(n.r, n.c)] = v; });
-      return { cells, fmt };
+      return { cells, fmt, remap };
     };
     const structOp = (op) => {
       const g = rng();
@@ -465,7 +458,11 @@
       if (op === 'addRows') { extra.rows = s.rows + 50; res = { cells: s.cells, fmt: s.fmt }; }
       if (op === 'addCols') { extra.cols = Math.min(s.cols + 5, 702); res = { cells: s.cells, fmt: s.fmt }; }
       if (op === 'insRow' || op === 'insCol') { extra[op === 'insRow' ? 'rows' : 'cols'] = s[op === 'insRow' ? 'rows' : 'cols'] + 1; }
-      K.db.update('sheets', id, Object.assign({ cells: res.cells, fmt: res.fmt }, extra), { silent: true, label: { insRow: 'Insert row', delRow: 'Delete rows', insCol: 'Insert column', delCol: 'Delete columns', addRows: 'Add rows', addCols: 'Add columns' }[op] });
+      const label = { insRow: 'Insert row', delRow: 'Delete rows', insCol: 'Insert column', delCol: 'Delete columns', addRows: 'Add rows', addCols: 'Add columns' }[op];
+      K.db.batch(label, () => {
+        K.db.update('sheets', id, Object.assign({ cells: res.cells, fmt: res.fmt }, extra), { silent: true, label });
+        if (res.remap) B.remapRefs(id, res.remap);
+      });
       s = U.clone(S());
       build();
     };
@@ -479,7 +476,7 @@
       { label: 'Add 5 columns', icon: 'right', run: () => structOp('addCols') }
     ]);
     el.querySelector('[data-chart]').onclick = () => chart();
-    el.querySelector('[data-more]').onclick = (e) => UI.menu(e.currentTarget, UI.itemMenu('sheets', S(), [
+    el.querySelector('[data-more]').onclick = (e) => UI.menu(e.currentTarget, UI.itemMenu('sheets', R(), [
       '-',
       { label: 'Export as Excel (.xlsx)', icon: 'download', run: () => K.exp.sheetXlsx(S()) },
       { label: 'Export as PDF', icon: 'download', run: () => K.exp.sheetPdf(S()) },
@@ -619,7 +616,54 @@
       UI.modal({ title: 'Chart', wide: true, body, actions: [{ label: 'Download SVG', onClick: () => { U.download(U.safeName(s.title) + '-chart.svg', box.innerHTML, 'image/svg+xml'); return false; } }, { label: 'Close', primary: true }] });
     };
 
+    /* tabs */
+    const openTab = (tid) => { if (tid !== id) location.hash = '#/sheets/' + tid; };
+    const renameTab = async (tid) => {
+      const t = K.db.get('sheets', tid);
+      const v = await UI.prompt('Rename tab', B.name(t), { ok: 'Rename' });
+      if (v === null || v === undefined || v === false) return;
+      const problem = B.rename(tid, v);
+      if (problem) UI.toast(problem, { error: true });
+      else K.shell.render();
+    };
+    const deleteTab = async (tid) => {
+      const t = K.db.get('sheets', tid), name = B.name(t);
+      if (B.tabs(t).length < 2) return UI.toast('A spreadsheet needs at least one tab');
+      if (K.pref('confirmDelete') && !(await UI.confirm('Delete the tab "' + name + '" and everything on it?', { title: 'Delete tab', ok: 'Delete', danger: true }))) return;
+      const next = B.removeTab(tid);
+      const show = tid === id || !K.db.get('sheets', id) ? next : id;
+      if (show === K.shell.route.id) K.shell.render(); else location.hash = '#/sheets/' + show;
+      UI.toast('Tab "' + name + '" deleted', { action: { label: 'Undo', run: () => K.shell.undo() } });
+    };
+    const tabMenu = (anchor, tid) => {
+      const list = B.tabs(tid), i = list.findIndex((t) => t.id === tid);
+      const items = [
+        { label: 'Rename tab…', icon: 'edit', run: () => renameTab(tid) },
+        { label: 'Duplicate tab', icon: 'copy', run: () => { const c = B.duplicateTab(tid); if (c) location.hash = '#/sheets/' + c.id; } }
+      ];
+      if (i > 0) items.push({ label: 'Move left', icon: 'left', run: () => { B.move(tid, -1); drawTabs(); } });
+      if (i < list.length - 1) items.push({ label: 'Move right', icon: 'right', run: () => { B.move(tid, 1); drawTabs(); } });
+      if (list.length > 1) items.push('-', { label: 'Delete tab', icon: 'trash', danger: true, run: () => deleteTab(tid) });
+      UI.menu(anchor, items);
+    };
+    const tabList = el.querySelector('.st-list');
+    const drawTabs = () => {
+      tabList.innerHTML = B.tabs(id).map((t) => '<span class="st-tab' + (t.id === id ? ' on' : '') + '"><button class="st-name" role="tab" aria-selected="' + (t.id === id) + '" data-tab="' + t.id + '">' + esc(B.name(t)) + '</button>' + (t.id === id ? '<button class="st-more" data-tab-menu="' + t.id + '" title="Tab options" aria-label="Tab options">▾</button>' : '') + '</span>').join('');
+      const on = tabList.querySelector('.st-tab.on');
+      if (on) tabList.scrollLeft = Math.max(0, on.offsetLeft - tabList.offsetLeft - 40);
+    };
+    tabList.addEventListener('click', (e) => {
+      const more = e.target.closest('[data-tab-menu]');
+      if (more) { tabMenu(more, more.dataset.tabMenu); return; }
+      const t = e.target.closest('[data-tab]');
+      if (t) openTab(t.dataset.tab);
+    });
+    tabList.addEventListener('dblclick', (e) => { const t = e.target.closest('[data-tab]'); if (t) renameTab(t.dataset.tab); });
+    tabList.addEventListener('contextmenu', (e) => { const t = e.target.closest('[data-tab]'); if (t) { e.preventDefault(); tabMenu(t, t.dataset.tab); } });
+    el.querySelector('[data-tab-add]').onclick = () => { const t = B.add(id); location.hash = '#/sheets/' + t.id; };
+
     wrap.addEventListener('focus', () => {}, { once: true });
+    drawTabs();
     build();
     setTimeout(() => { scrollTo(st.r2, st.c2); wrap.focus({ preventScroll: true }); }, 0);
     return () => {
@@ -631,6 +675,7 @@
     };
   }
   let sheetClip = null;
+  const lastBook = {}; // tab id -> spreadsheet id, so undoing "add tab" lands back on the spreadsheet
 
   const PAL = ['#2f5bea', '#0f9d76', '#d97706', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#4b5563'];
   function svgChart(type, labels, series) {
@@ -682,12 +727,21 @@
     key: 'sheets', title: 'Sheets', noun: 'Spreadsheet', icon: 'sheets', create: () => create(),
     render(view, r) {
       let cleanup;
+      const B = K.book;
+      const tab = r.id ? K.db.get('sheets', r.id) : null;
+      if (r.id && !tab && lastBook[r.id] && lastBook[r.id] !== r.id && K.db.get('sheets', lastBook[r.id])) { location.replace('#/sheets/' + lastBook[r.id]); return () => {}; }
       UI.listDetail(view, {
-        app: 'sheets', col: 'sheets', id: r.id, empty: 'No spreadsheets',
-        items: () => K.db.all('sheets').sort((a, b) => b.updated - a.updated),
-        row: (s) => '<div class="lr-t">' + (s.pinned ? K.icon('pin') : '') + esc(s.title || 'Untitled') + '</div><div class="lr-s">' + U.ago(s.updated) + ' · ' + Object.keys(s.cells || {}).length + ' cells ' + UI.tagsHtml(s.tags) + '</div>',
+        app: 'sheets', col: 'sheets', id: tab ? B.root(tab).id : r.id, empty: 'No spreadsheets',
+        items: () => {
+          /* one row per spreadsheet, newest edit on any of its tabs first */
+          const all = K.db.all('sheets'), last = new Map();
+          all.forEach((s) => { const k = B.isTab(s) ? s.book : s.id; last.set(k, Math.max(last.get(k) || 0, s.updated)); });
+          return all.filter((s) => !B.isTab(s)).sort((a, b) => last.get(b.id) - last.get(a.id));
+        },
+        extraText: (s) => B.tabs(s).slice(1).map((t) => B.name(t) + ' ' + K.types.sheets.text(t)).join(' '),
+        row: (s) => { const tabs = B.tabs(s), cells = tabs.reduce((n, t) => n + Object.keys(t.cells || {}).length, 0); return '<div class="lr-t">' + (s.pinned ? K.icon('pin') : '') + esc(s.title || 'Untitled') + '</div><div class="lr-s">' + U.ago(B.updated(s)) + ' · ' + (tabs.length > 1 ? tabs.length + ' tabs · ' : '') + cells + ' cells ' + UI.tagsHtml(s.tags) + '</div>'; },
         listTools: (box) => { const b = U.h('<button class="icon-btn" title="Import CSV">' + K.icon('upload') + '</button>'); b.onclick = importCsv; box.appendChild(b); },
-        detail: (det, s, ctx) => { cleanup = detail(det, s, ctx); }
+        detail: (det, s, ctx) => { cleanup = detail(det, tab || s, ctx); }
       });
       return () => cleanup && cleanup();
     },

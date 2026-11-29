@@ -31,7 +31,7 @@
 
   const ctxOf = (key) => {
     const col = MAP[key], app = K.apps[key]; const x = { key, col, label: app.title };
-    x.items = () => K.db.all(col);
+    x.items = () => K.db.all(col).filter((it) => !(col === 'sheets' && K.book.isTab(it)));
     x.fields = (pred) => infer(x.items()).filter(pred || (() => true));
     x.nums = () => x.fields((f) => f.type === 'number'); x.dates = () => x.fields((f) => f.type === 'date');
     x.cats = () => x.fields((f) => f.cat); x.texts = () => x.fields((f) => f.type === 'short' || f.type === 'text');

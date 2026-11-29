@@ -294,7 +294,7 @@
 
   /* ---------------- XLSX ---------------- */
   /* sheets: [{name, rows: [[cell]], colW: [chars], freeze: bool}] ; cell = value | {v, f, b, i, nf, al} */
-  X.xlsx = (sheets) => {
+  X.xlsx = (sheets, docTitle) => {
     const fmtIds = { num0: 3, num2: 4, pct: 10, date: 14 };
     const dec = K.pref ? K.pref('sheetsDecimals') : 2;
     const cur = K.pref ? K.pref('sheetsCurrency') : '$';
@@ -347,7 +347,7 @@
     const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2">' + custom.map((c) => '<numFmt numFmtId="' + c.id + '" formatCode="' + xml(c.code) + '"/>').join('') + '</numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><i/><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><i/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="' + xfs.length + '">' + xfs.map((k) => { const [font, nf, al] = k.split('|'); return '<xf numFmtId="' + nf + '" fontId="' + font + '" fillId="0" borderId="0" xfId="0"' + (+nf ? ' applyNumberFormat="1"' : '') + (+font ? ' applyFont="1"' : '') + (al ? ' applyAlignment="1"><alignment horizontal="' + al + '"/></xf>' : '/>'); }).join('') + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
     const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((_, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
     const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>';
-    return X.zip([{ name: '[Content_Types].xml', data: ct }, { name: '_rels/.rels', data: rootRels }, { name: 'docProps/core.xml', data: coreProps(sheets[0] && sheets[0].name) }, { name: 'xl/workbook.xml', data: wb }, { name: 'xl/_rels/workbook.xml.rels', data: wbRels }, { name: 'xl/styles.xml', data: styles }].concat(sheetFiles), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    return X.zip([{ name: '[Content_Types].xml', data: ct }, { name: '_rels/.rels', data: rootRels }, { name: 'docProps/core.xml', data: coreProps(docTitle || (sheets[0] && sheets[0].name)) }, { name: 'xl/workbook.xml', data: wb }, { name: 'xl/_rels/workbook.xml.rels', data: wbRels }, { name: 'xl/styles.xml', data: styles }].concat(sheetFiles), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   };
   /* GSD sheet -> xlsx sheet definition (values + formulas + formats) */
   X.sheetModel = (s) => {
@@ -744,7 +744,15 @@
   X.docPdf = (d) => guard(async () => save(await X.blocksToPdf(d.title, X.htmlToBlocks(d.html)), fileName(d.title, 'pdf')));
   X.noteDocx = (n) => guard(async () => save(await X.docx(n.title, X.mdToBlocks(n.body)), fileName(n.title, 'docx')));
   X.notePdf = (n) => guard(async () => save(await X.blocksToPdf(n.title, X.mdToBlocks(n.body)), fileName(n.title, 'pdf')));
-  X.sheetXlsx = (s) => guard(async () => { const m = X.sheetModel(s); save(X.xlsx([m]), fileName(s.title, 'xlsx')); });
+  /* the whole spreadsheet, one worksheet per tab */
+  X.sheetBook = (s) => {
+    const B = K.book, root = B.root(s) || s, tabs = B.tabs(root);
+    /* a plain one-tab spreadsheet keeps its title as the worksheet name */
+    const plain = tabs.length <= 1 && !root.tabName && !Object.values(root.cells || {}).some((v) => typeof v === 'string' && v[0] === '=' && v.includes('!'));
+    const models = plain ? [X.sheetModel(root)] : tabs.map((t) => Object.assign(X.sheetModel(t), { name: B.name(t) }));
+    return { title: root.title, models };
+  };
+  X.sheetXlsx = (s) => guard(async () => { const b = X.sheetBook(s); save(X.xlsx(b.models, b.title), fileName(b.title, 'xlsx')); });
   X.sheetPdf = (s) => guard(async () => {
     const m = X.sheetModel(s);
     const rows = m.rows.map((r) => r.map((c) => (c ? K.formula.format(c.v, c.nf) : '')));

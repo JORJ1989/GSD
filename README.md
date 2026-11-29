@@ -70,7 +70,7 @@ Keep a backup before you clear browser data. Also keep one before you move the f
 |---|---|
 | Docs | **DOCX** (full: see [Docs Pro](#docs-pro-word-features-in-docs)), **PDF** (any font and script), **ODT**, **XPS**, HTML, Markdown, text. Imports .docx, .doc, .odt and more |
 | Notes | **DOCX**, **PDF**, Markdown |
-| Sheets | **XLSX** (values, formulas, bold/italic, alignment, fill colors, column widths, frozen header), **PDF**, CSV, SVG charts |
+| Sheets | **XLSX** (every tab; values, formulas, bold/italic, alignment, fill colors, column widths, frozen header), **PDF**, CSV, SVG charts |
 | Slides | **PPTX** (layouts, themes, accent color, images, speaker notes), **PDF** (one page per slide), HTML presentation, Markdown outline |
 | Projects | Summary as **DOCX**, **PDF** or Markdown |
 | Tasks, Calendar, Contacts, Bookmarks, Files | Tables as **XLSX** and **PDF**, plus CSV, ICS, vCard and bookmarks HTML where they apply |
@@ -115,7 +115,7 @@ Each app gained at least five improvements in version 2.0. They are listed after
 |---|---|
 | **Dashboard** | Customizable widgets: clock, agenda, tasks due, projects, recent, pinned, scratchpad, stats, favorite links, latest notes and quick calc. **New:** widgets for overdue tasks, a week-ahead chart, upcoming birthdays and a focus timer; drag to reorder widgets; date in the header; adjustable greeting, columns and counts. |
 | **Docs** | Rich-text editor with headings, lists, checklists, tables, images, links, and find and replace. Pasted content is sanitized. **New:** templates (meeting notes, report, letter, project plan); outline panel; focus mode; insert date; inline code; reading time; smart quotes; DOCX and PDF export; adjustable page width, font and line height. |
-| **Sheets** | 450 formula functions with an Insert function browser, relative and `$`absolute references, formatting, sorting, charts, and CSV. **New:** fill colors; frozen header row; find (`Ctrl F`); fill right (`Ctrl R`); insert date; XLSX and PDF export; adjustable default size, column width, gridlines and decimals. |
+| **Sheets** | 450 formula functions with an Insert function browser, relative and `$`absolute references, formatting, sorting, charts, and CSV. Several tabs per spreadsheet with `Sheet2!A1` references (`'My tab'!A1:B4` for names with spaces): add, rename (double-click), duplicate, reorder and delete tabs; `Alt PgUp`/`Alt PgDn` switches tab. **New:** fill colors; frozen header row; find (`Ctrl F`); fill right (`Ctrl R`); insert date; XLSX and PDF export; adjustable default size, column width, gridlines and decimals. |
 | **Slides** | Five layouts, four themes, Markdown bodies, images, speaker notes and drag-to-reorder. **New:** build a deck from a pasted outline; presenter timer and progress bar; blank screen with `B`; jump to a slide by number; add a slide with `Alt Enter`; PPTX and PDF export. |
 | **Calendar** | Month, week and agenda views; recurring events; tasks and birthdays on the calendar; ICS import and export. **New:** day view; go to date; natural-language quick add ("Lunch with Ana fri 12:30"); drag events to reschedule; agenda filter; week numbers; 12/24-hour clock; XLSX and PDF export. |
 | **Tasks** | List and board views, priorities, due dates, subtasks, and quick-add parsing. **New:** repeating tasks; text filter; keyboard navigation (`J`/`K`/`X`); "move overdue to today"; quick-due buttons; XLSX and PDF export. |
@@ -470,7 +470,7 @@ GSD can open files from other programs without any library or network request. T
 | Into | Files that can be imported |
 |---|---|
 | **Docs** | Word (.docx), OpenDocument text (.odt), RTF, HTML, Markdown, text, CSV, and Excel or PowerPoint files as a table or outline |
-| **Sheets** | Excel (.xlsx), OpenDocument spreadsheet (.ods), CSV, TSV, JSON, and the tables in an HTML page. Workbooks with several sheets ask which sheet to use, or become several GSD sheets |
+| **Sheets** | Excel (.xlsx), OpenDocument spreadsheet (.ods), CSV, TSV, JSON, and the tables in an HTML page. A workbook with several sheets becomes one spreadsheet with a tab for each (tools that insert into the open tab ask which sheet to use) |
 | **Slides** | PowerPoint (.pptx), OpenDocument presentation (.odp), and Word, Markdown, HTML or text files, where each heading becomes a slide |
 | **Notes** | Markdown, text, Word, OpenDocument text, RTF, HTML and CSV, plus presentations as an outline and spreadsheets as a Markdown table |
 

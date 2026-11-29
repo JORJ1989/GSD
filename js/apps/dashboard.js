@@ -42,7 +42,7 @@
     } },
     stats: { title: 'Workspace', render: (b) => {
       const s = [['docs', 'Docs', '#/docs'], ['sheets', 'Sheets', '#/sheets'], ['decks', 'Decks', '#/slides'], ['notes', 'Notes', '#/notes'], ['tasks', 'Open tasks', '#/tasks'], ['projects', 'Projects', '#/projects'], ['events', 'Events', '#/calendar'], ['contacts', 'Contacts', '#/contacts'], ['bookmarks', 'Bookmarks', '#/bookmarks']];
-      b.innerHTML = '<div class="stat-grid">' + s.map(([c, l, h]) => '<a href="' + h + '"><b>' + (c === 'tasks' ? K.db.all('tasks').filter((t) => t.status !== 'done').length : K.db.count(c)) + '</b><span>' + l + '</span></a>').join('') + '</div>';
+      b.innerHTML = '<div class="stat-grid">' + s.map(([c, l, h]) => '<a href="' + h + '"><b>' + (c === 'tasks' ? K.db.all('tasks').filter((t) => t.status !== 'done').length : c === 'sheets' ? K.db.all(c).filter((x) => !K.book.isTab(x)).length : K.db.count(c)) + '</b><span>' + l + '</span></a>').join('') + '</div>';
     } },
     favorites: { title: 'Favorite links', link: '#/bookmarks', render: (b) => {
       const list = K.db.all('bookmarks').filter((x) => x.favorite).concat(K.db.all('bookmarks').filter((x) => !x.favorite).sort((a, c) => (c.visits || 0) - (a.visits || 0))).slice(0, 8);

@@ -607,7 +607,12 @@
     if (kind === 'docs') { const html = U.sanitizeHtml(r.html); return [K.db.create('docs', { title: r.title, html, text: U.stripHtml(html) }, { label })]; }
     if (kind === 'notes') return [K.db.create('notes', { title: r.title, body: r.body, tags: [] }, { label })];
     if (kind === 'slides') return [K.db.create('decks', { title: r.title, theme: K.pref('slidesTheme'), accent: K.pref('slidesAccent') || '#2f5bea', slides: r.slides }, { label })];
-    return r.sheets.map((s, i) => K.db.create('sheets', { title: r.sheets.length > 1 ? r.title + ' - ' + s.name : r.title || s.name, cells: s.cells, fmt: s.fmt, colW: s.colW, rows: s.rows, cols: s.cols, freeze: s.freeze }, { label }));
+    /* one spreadsheet, with a tab for each worksheet */
+    const title = r.title || r.sheets[0].name;
+    const list = r.sheets.map((s) => ({ name: s.name, cells: s.cells, fmt: s.fmt, colW: s.colW, rows: s.rows, cols: s.cols, freeze: s.freeze }));
+    const plain = list.length === 1 && (!list[0].name || list[0].name === title) && !Object.values(list[0].cells).some((v) => String(v)[0] === '=' && String(v).includes('!'));
+    if (plain) { const only = Object.assign({ title }, list[0]); delete only.name; return [K.db.create('sheets', only, { label })]; }
+    return [K.book.create(title, list, label)];
   };
   const COL = { docs: 'docs', sheets: 'sheets', slides: 'decks', notes: 'notes' };
   IMP.importNew = async (kind, opts) => {

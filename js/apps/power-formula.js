@@ -18,6 +18,9 @@
       const st = i, rest = src.slice(i);
       if (c === '"') { let j = i + 1; while (j < src.length) { if (src[j] === '"') { if (src[j + 1] === '"') { j += 2; continue; } break; } j++; } if (src[j] !== '"') throw new Error('Unclosed text'); t.push({ t: 'str', s: st, e: j + 1, v: src.slice(i + 1, j).replace(/""/g, '"') }); i = j + 1; continue; }
       if (c === '{') { const j = src.indexOf('}', i); if (j < 0) throw new Error('Unclosed {'); t.push({ t: 'arr', s: st, e: j + 1 }); i = j + 1; continue; }
+      /* a reference into another tab (Sheet2!A1) is one opaque value: it is not a cell of this tab */
+      const pre = F.sheetPrefix(rest);
+      if (pre) { const body = /^(?:\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?|\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}|\$?\d+:\$?\d+|#REF!)/.exec(rest.slice(pre.len)); const len = pre.len + (body ? body[0].length : 0); t.push({ t: 'xref', s: st, e: st + len, v: rest.slice(0, len) }); i += len; continue; }
       let m = /^(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)/.exec(rest);
       if (m && !/^\d+:\d+/.test(rest)) { t.push({ t: 'num', s: st, e: st + m[0].length, v: parseFloat(m[1]) }); i += m[0].length; continue; }
       m = /^(\$?[A-Za-z]{1,3}\$?\d+)(?::(\$?[A-Za-z]{1,3}\$?\d+))?/.exec(rest);
@@ -46,6 +49,7 @@
       if (t.t === 'arr') return { k: 'arr', s: t.s, e: t.e };
       if (t.t === 'err') return { k: 'err', v: t.v, s: t.s, e: t.e };
       if (t.t === 'ref') return { k: 'ref', v: t.v, s: t.s, e: t.e };
+      if (t.t === 'xref') return { k: 'xref', v: t.v, s: t.s, e: t.e };
       if (t.t === 'range') return { k: 'range', a: t.a, b: t.b, s: t.s, e: t.e, col: t.col };
       if (t.t === 'op' && (t.v === '-' || t.v === '+')) { const x = expr(5); return { k: 'neg', neg: t.v === '-', x, s: t.s, e: x.e }; }
       if (t.t === '(') { const x = expr(0); const c = next(); if (!c || c.t !== ')') throw new Error('Missing )'); return { k: 'grp', x, s: t.s, e: c.e }; }
@@ -94,7 +98,7 @@
     const say = (n) => {
       switch (n.k) {
         case 'num': return String(n.v); case 'str': return '“' + n.v + '”'; case 'bool': return n.v ? 'TRUE' : 'FALSE';
-        case 'ref': return 'the value in ' + norm(n.v); case 'range': return 'the cells ' + norm(n.a) + ' to ' + norm(n.b);
+        case 'xref': return n.v; case 'ref': return 'the value in ' + norm(n.v); case 'range': return 'the cells ' + norm(n.a) + ' to ' + norm(n.b);
         case 'grp': return say(n.x); case 'neg': return (n.neg ? 'minus ' : '') + say(n.x); case 'pct': return say(n.x) + ' percent'; case 'fact': return say(n.x) + ' factorial'; case 'miss': return 'nothing';
         case 'bin': { const wr = (x) => (x.k === 'fn' || x.k === 'bin' ? '(' + say(x) + ')' : say(x)); const L = wr(n.l), R = wr(n.r); return ({ '+': L + ' plus ' + R, '-': L + ' minus ' + R, '*': L + ' times ' + R, '/': L + ' divided by ' + R, '^': L + ' to the power of ' + R, '&': L + ' joined to ' + R, '=': L + ' equals ' + R, '<>': L + ' differs from ' + R, '<': L + ' is below ' + R, '>': L + ' is above ' + R, '<=': L + ' is at most ' + R, '>=': L + ' is at least ' + R })[n.o] || L + ' ' + n.o + ' ' + R; }
         case 'fn': {

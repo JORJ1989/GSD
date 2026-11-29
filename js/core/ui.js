@@ -272,7 +272,7 @@
         const q = filter.value;
         UI._filters[cfg.app] = q;
         let items = cfg.items();
-        if (q) items = items.filter((it) => U.fuzzy(q, (K.types[cfg.col].title(it) || '') + ' ' + (it.tags || []).join(' ') + ' ' + (K.types[cfg.col].text ? K.types[cfg.col].text(it) : '')));
+        if (q) items = items.filter((it) => U.fuzzy(q, (K.types[cfg.col].title(it) || '') + ' ' + (it.tags || []).join(' ') + ' ' + (K.types[cfg.col].text ? K.types[cfg.col].text(it) : '') + (cfg.extraText ? ' ' + cfg.extraText(it) : '')));
         listBody.innerHTML = items.length ? items.map((it) => '<a class="list-row' + (it.id === cfg.id ? ' on' : '') + '" href="' + K.types[cfg.col].href(it.id) + '" data-id="' + it.id + '">' + cfg.row(it) + '</a>').join('') : '<div class="empty sm">' + esc(q ? 'No matches' : cfg.empty || 'Nothing here yet') + '</div>';
       }
     };
@@ -310,7 +310,8 @@
     K.db.remove(col, item.id);
     if (col === 'files') K.db.delBlob(item.id).catch(() => {});
     UI.toast(t.label + ' deleted', { action: { label: 'Undo', run: () => K.shell.undo() } });
-    if (location.hash.includes(item.id)) location.hash = '#/' + t.app;
+    const open = col === 'sheets' && K.shell.route.app === 'sheets' ? K.shell.route.id : null; // a tab of a deleted spreadsheet
+    if (location.hash.includes(item.id) || (open && !K.db.get(col, open))) location.hash = '#/' + t.app;
   };
 
   UI.tagsHtml = (tags) => (tags || []).map((t) => '<span class="tag">#' + esc(t) + '</span>').join('');

@@ -90,10 +90,10 @@
     const cur = q('.view-sheets td.cur'); if (!cur) return toast('Click a cell with a formula first');
     const a = F.addr(+cur.dataset.r, +cur.dataset.c), f = s.cells[a];
     if (typeof f !== 'string' || f[0] !== '=') return toast(a + ' does not hold a formula');
-    const steps = [], refs = f.match(/\$?[A-Z]{1,3}\$?\d+(:\$?[A-Z]{1,3}\$?\d+)?/g) || [], fns = [...new Set((f.match(/[A-Z][A-Z0-9.]*(?=\()/g) || []))];
+    const steps = [], refs = f.match(/(?:(?:'(?:[^']|'')+'|[\p{L}_][\p{L}\p{N}_.]*)!)?\$?[A-Z]{1,3}\$?\d+(:\$?[A-Z]{1,3}\$?\d+)?/gu) || [], fns = [...new Set((f.match(/[A-Z][A-Z0-9.]*(?=\()/g) || []))];
     const ev = F.evaluator(s.cells);
     fns.forEach((fn) => steps.push('<b>' + esc(fn) + '</b> ' + esc(FN[fn] || 'is a function used here')));
-    const refRows = [...new Set(refs)].slice(0, 12).map((rf) => { const v = rf.includes(':') ? 'a range' : String(ev.get(rf.replace(/\$/g, ''))); return '<li><code>' + esc(rf) + '</code> → ' + esc(v) + '</li>'; });
+    const refRows = [...new Set(refs)].slice(0, 12).map((rf) => { const v = rf.includes(':') ? 'a range' : String(rf.includes('!') ? F.evaluator(Object.assign({}, s.cells, { ZZZ4999: '=' + rf }), s.id).get('ZZZ4999') : ev.get(rf.replace(/\$/g, ''))); return '<li><code>' + esc(rf) + '</code> → ' + esc(v) + '</li>'; });
     dlg('Explain ' + a, '<p><code>' + esc(f) + '</code></p><p>Result: <b>' + esc(String(ev.get(a))) + '</b></p>' + (steps.length ? '<p>In plain words: ' + steps.join(', then ') + (refs.length ? ' using ' + esc([...new Set(refs)].slice(0, 6).join(', ')) : '') + '.</p>' : '<p>This is arithmetic on ' + (refs.length ? esc(refs.join(', ')) : 'fixed numbers') + '.</p>') + (refRows.length ? '<p>Inputs right now:</p><ul>' + refRows.join('') + '</ul>' : ''));
   };
 

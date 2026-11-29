@@ -13,7 +13,7 @@
     const x = {};
     x.id = () => K.shell.route.id;
     x.s = () => K.db.get('sheets', x.id());
-    x.ev = () => F.evaluator(x.s().cells);
+    x.ev = () => F.evaluator(x.s().cells, x.id());
     x.raw = (r, c) => x.s().cells[ad(r, c)];
     x.sel = () => { const t = Array.from(document.querySelectorAll('.view-sheets td.sel')); if (!t.length) return { r0: 0, r1: 0, c0: 0, c1: 0 }; const rs = t.map((d) => +d.dataset.r), cs = t.map((d) => +d.dataset.c); return { r0: Math.min(...rs), r1: Math.max(...rs), c0: Math.min(...cs), c1: Math.max(...cs) }; };
     x.cur = () => { const d = document.querySelector('.view-sheets td.cur'); return d ? { r: +d.dataset.r, c: +d.dataset.c } : { r: 0, c: 0 }; };
@@ -26,7 +26,7 @@
     x.disp = (r, c, ev) => { const s = x.s(), a = ad(r, c); return s.cells[a] === undefined ? '' : F.format((ev || x.ev()).get(a), (s.fmt[a] || {}).nf); };
     x.grid = (g) => { const ev = x.ev(), o = []; for (let r = g.r0; r <= g.r1; r++) { const row = []; for (let c = g.c0; c <= g.c1; c++) row.push(x.disp(r, c, ev)); o.push(row); } return o; };
     x.apply = (label, ch, fc, extra) => { const s = x.s(), cells = Object.assign({}, s.cells), fmt = Object.assign({}, s.fmt); Object.entries(ch || {}).forEach(([a, v]) => { if (v === '' || v == null) delete cells[a]; else cells[a] = String(v); }); Object.entries(fc || {}).forEach(([a, f]) => { if (!f || !Object.keys(f).some((k) => f[k])) delete fmt[a]; else fmt[a] = f; }); K.db.update('sheets', s.id, Object.assign({ cells, fmt }, extra || {}), { label }); H.rerender(); };
-    x.remap = (label, fn, extra) => { const s = x.s(), cells = {}, fmt = {}, m = (p) => fn(p.r, p.c), mr = K.apps.sheets.mapRefs; Object.entries(s.cells).forEach(([a, v]) => { const p = F.parseAddr(a), n = p && m(p); if (n) cells[ad(n.r, n.c)] = mr(v, m); }); Object.entries(s.fmt || {}).forEach(([a, v]) => { const p = F.parseAddr(a), n = p && m(p); if (n) fmt[ad(n.r, n.c)] = v; }); K.db.update('sheets', s.id, Object.assign({ cells, fmt }, extra || {}), { label }); H.rerender(); };
+    x.remap = (label, fn, extra) => { const s = x.s(), cells = {}, fmt = {}, m = (p) => fn(p.r, p.c), mine = K.book.selfRefs(s.id), mr = (v) => K.apps.sheets.mapRefs(v, m, mine); Object.entries(s.cells).forEach(([a, v]) => { const p = F.parseAddr(a), n = p && m(p); if (n) cells[ad(n.r, n.c)] = mr(v); }); Object.entries(s.fmt || {}).forEach(([a, v]) => { const p = F.parseAddr(a), n = p && m(p); if (n) fmt[ad(n.r, n.c)] = v; }); K.db.batch(label, () => { K.db.update('sheets', s.id, Object.assign({ cells, fmt }, extra || {}), { label }); K.book.remapRefs(s.id, m); }); H.rerender(); };
     x.rowsOf = (g) => { const s = x.s(), ev = x.ev(), o = []; for (let r = g.r0; r <= g.r1; r++) { const raw = [], fm = [], v = []; for (let c = g.c0; c <= g.c1; c++) { raw.push(s.cells[ad(r, c)]); fm.push(s.fmt[ad(r, c)]); v.push(ev.get(ad(r, c))); } o.push({ r, raw, fm, v }); } return o; };
     x.writeRows = (label, g, rows) => { const ch = {}, fc = {}; for (let i = 0; i <= g.r1 - g.r0; i++) for (let j = 0; j <= g.c1 - g.c0; j++) { const a = ad(g.r0 + i, g.c0 + j), row = rows[i]; ch[a] = row && row.raw[j] !== undefined ? F.shift(row.raw[j], g.r0 + i - row.r, 0) : ''; fc[a] = row ? row.fm[j] : null; } x.apply(label, ch, fc); };
     x.fmtRange = (g, label, fn) => { const s = x.s(), fc = {}; let n = 0; for (let r = g.r0; r <= g.r1; r++) for (let c = g.c0; c <= g.c1; c++) { const a = ad(r, c), p = fn(r, c, a, s.cells[a], s.fmt[a] || {}); if (p) { fc[a] = Object.assign({}, s.fmt[a], p); n++; } } if (!n) return UI.toast('Nothing to change'); x.apply(label, null, fc); UI.toast(label + ': ' + n + ' cells'); };
@@ -73,7 +73,7 @@
   const totalRow = (label, fn) => (x) => { const g = x.target(), s = x.s(); if (g.r1 + 1 >= s.rows) return UI.toast('No room below the data'); const ch = {}; let n = 0; for (let c = g.c0; c <= g.c1; c++) { let nums = 0; for (let r = g.r0; r <= g.r1; r++) if (typeof x.ev().get(ad(r, c)) === 'number') nums++; if (nums) { ch[ad(g.r1 + 1, c)] = '=' + fn + '(' + ad(g.r0, c) + ':' + ad(g.r1, c) + ')'; n++; } else if (c === g.c0) ch[ad(g.r1 + 1, c)] = label; } if (!n) return UI.toast('No numeric columns'); x.apply(label + ' row', ch); };
   add('Edit', 'Add a Total row below', 'plus', totalRow('Total', 'SUM'));
   add('Edit', 'Add an Average row below', 'plus', totalRow('Average', 'AVERAGE'));
-  add('Edit', 'Duplicate this sheet', 'copy', (x) => { const s = x.s(), n = H.mk('sheets', { title: (s.title || 'Sheet') + ' copy', cells: U.clone(s.cells), fmt: U.clone(s.fmt || {}), colW: U.clone(s.colW || {}), rows: s.rows, cols: s.cols, freeze: s.freeze, cond: U.clone(s.cond || []), notes: U.clone(s.notes || {}), tags: (s.tags || []).slice() }, 'Duplicate sheet'); location.hash = '#/sheets/' + n.id; });
+  add('Edit', 'Duplicate this sheet', 'copy', (x) => { const n = K.book.duplicateTab(x.id()); if (n) location.hash = '#/sheets/' + n.id; });
   add('Edit', 'Set the title from cell A1', 'edit', (x) => { const v = x.disp(0, 0); if (!v) return UI.toast('A1 is empty'); K.db.update('sheets', x.id(), { title: v }, { label: 'Title from A1' }); H.rerender(); });
 
   /* ---- Rows and columns (24-35) ---- */

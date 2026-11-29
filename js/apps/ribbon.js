@@ -709,6 +709,7 @@
       {
         id: 'insert', label: 'Insert', groups: () => [
           grp('Tables', L('PivotTable', '▦', () => click('.view-sheets [data-pivot]')), L('Pivot tools', 'PT+', () => click('.view-sheets [data-pivotplus]'))),
+          grp('Tabs', L('New tab', 'plus', () => click('.view-sheets [data-tab-add]'))),
           grp('Charts', L('Chart', 'chart', () => click('.view-sheets [data-chart]'))),
           grp('Cells', L('Insert row', '＋', () => viaMenu('.view-sheets [data-rows]', /Insert row/)), L('Insert column', '▥', () => viaMenu('.view-sheets [data-rows]', /Insert column/))),
           grp('Text', L('Note', '🗒', () => viaMenu('.view-sheets [data-data]', /Note on this cell/)), L('Date', 'calendar', () => SH.key(';', { ctrlKey: true })),

@@ -18,6 +18,63 @@
   let CUR = null;
   F.cur = () => CUR;
 
+  /* ---------- references to other tabs: Sheet2!A1, 'My tab'!A1:B4 ----------
+     js/core/workbook.js supplies F.sheetResolver and F.sheetHome so the engine knows which tabs exist. */
+  const PREFIX = /^(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{N}_.]*))!(?=\$?[A-Za-z]{1,3}\$?\d|\$?[A-Za-z]{1,3}:\$?[A-Za-z]|\$?\d+:\$?\d|#REF!)/u;
+  const WORD = /[\p{L}\p{N}_.]/u;
+  F.sheetPrefix = (str) => { const m = PREFIX.exec(str); return m ? { name: m[1] !== undefined ? m[1].replace(/''/g, "'") : m[2], len: m[0].length } : null; };
+  /* a tab name as it must be written in a formula */
+  F.quoteSheet = (name) => (/^[\p{L}_][\p{L}\p{N}_.]*$/u.test(name) && !/^([A-Za-z]{1,3}\d+|[Rr]\d*[Cc]\d*|TRUE|FALSE)$/i.test(name) ? name : "'" + String(name).replace(/'/g, "''") + "'");
+
+  /* Walk the references of a formula. fn({ sheet, prefix, body, cell }) returns replacement text, or undefined to
+     keep the reference as written. Text in quotes is left alone. */
+  F.mapRefTokens = (raw, fn) => {
+    if (typeof raw !== 'string' || raw[0] !== '=') return raw;
+    let out = '', i = 0;
+    while (i < raw.length) {
+      if (raw[i] === '"') { const j = raw.indexOf('"', i + 1); const end = j < 0 ? raw.length : j + 1; out += raw.slice(i, end); i = end; continue; }
+      const prev = raw[i - 1] || '';
+      const pre = raw[i] === "'" || !WORD.test(prev) ? F.sheetPrefix(raw.slice(i)) : null;
+      const at = i + (pre ? pre.len : 0);
+      const rest = raw.slice(at);
+      let m = null, cell = false;
+      if (pre || !/[A-Za-z0-9_]/.test(prev)) {
+        m = /^(\$?[A-Za-z]{1,3}\$?\d+)(?::(\$?[A-Za-z]{1,3}\$?\d+))?/.exec(rest);
+        if (m && !m[2] && /^[A-Za-z0-9_(]/.test(rest.slice(m[0].length))) m = null;
+        if (m && m[2] && /^[A-Za-z0-9_(]/.test(rest.slice(m[0].length))) m = /^(\$?[A-Za-z]{1,3}\$?\d+)/.exec(rest);
+        cell = !!m;
+        if (!m && pre) m = /^(?:\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}|\$?\d+:\$?\d+|#REF!)/.exec(rest);
+      }
+      if (m) {
+        const prefix = pre ? raw.slice(i, at) : '';
+        const res = fn({ sheet: pre ? pre.name : null, prefix, body: m[0], cell });
+        out += res === undefined ? prefix + m[0] : res;
+        i = at + m[0].length;
+        continue;
+      }
+      if (pre) { out += raw.slice(i, at); i = at; continue; }
+      out += raw[i++];
+    }
+    return out;
+  };
+  /* Re-map cell references with fn({ r, c }) -> { r, c } | null (null => #REF!). applies(sheetName | null) says which
+     references point at the tab being changed; by default only the ones without a tab name. */
+  F.remap = (raw, fn, applies) => F.mapRefTokens(raw, (t) => {
+    if (!t.cell || !(applies ? applies(t.sheet) : t.sheet === null)) return undefined;
+    const parts = t.body.split(':').map((part) => {
+      const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d+)$/.exec(part);
+      const res = fn({ r: +m[4] - 1, c: F.colIndex(m[2]) });
+      return res ? m[1] + F.colName(res.c) + m[3] + (res.r + 1) : '#REF!';
+    });
+    if (t.sheet !== null && parts.includes('#REF!')) return t.prefix + '#REF!';
+    return t.prefix + parts.join(':');
+  });
+  /* a tab was renamed (newName) or removed (newName = null) */
+  F.renameSheet = (raw, oldName, newName) => F.mapRefTokens(raw, (t) => {
+    if (t.sheet === null || t.sheet.toLowerCase() !== String(oldName).toLowerCase()) return undefined;
+    return newName === null ? '#REF!' : F.quoteSheet(newName) + '!' + t.body;
+  });
+
   function arrayConst(body) {
     const rows = [];
     let cur = [], i = 0;
@@ -38,6 +95,18 @@
     return rows;
   }
 
+  function matchRef(str) {
+    const ref = /^(\$?[A-Za-z]{1,3}\$?\d+)(?::(\$?[A-Za-z]{1,3}\$?\d+))?/.exec(str);
+    if (ref && !/^[A-Za-z_(]/.test(str.slice(ref[0].length))) return { tok: ref[2] ? { t: 'range', a: ref[1], b: ref[2] } : { t: 'ref', v: ref[1] }, len: ref[0].length };
+    const colr = /^(\$?[A-Za-z]{1,3}):(\$?[A-Za-z]{1,3})(?![A-Za-z0-9_(.])/.exec(str);
+    if (colr) return { tok: { t: 'range', a: colr[1].replace('$', '') + '1', b: colr[2].replace('$', '') + MAXROW }, len: colr[0].length };
+    const rowr = /^\$?(\d+):\$?(\d+)(?![A-Za-z0-9_(.])/.exec(str);
+    if (rowr) return { tok: { t: 'range', a: 'A' + rowr[1], b: 'ZZ' + rowr[2] }, len: rowr[0].length };
+    const e = /^#(?:N\/A|NAME\?|VALUE!|REF!|DIV\/0!|NUM!|NULL!)/i.exec(str);
+    if (e) return { tok: { t: 'err', v: e[0].toUpperCase() }, len: e[0].length };
+    return null;
+  }
+
   function tokenize(src) {
     const t = [];
     let i = 0;
@@ -55,19 +124,19 @@
         if (j < 0) throw err('#ERROR!');
         t.push({ t: 'arr', v: arrayConst(src.slice(i + 1, j)) }); i = j + 1; continue;
       }
+      if (c === "'" || /[\p{L}_]/u.test(c)) {
+        const pre = F.sheetPrefix(src.slice(i));
+        if (pre) {
+          const hit = matchRef(src.slice(i + pre.len));
+          if (!hit) throw err('#ERROR!');
+          if (hit.tok.t !== 'err') hit.tok.sh = pre.name;
+          t.push(hit.tok); i += pre.len + hit.len; continue;
+        }
+      }
       const num = /^(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)/.exec(src.slice(i));
       if (num && !/^\d+:\d+/.test(src.slice(i))) { t.push({ t: 'num', v: parseFloat(num[1]) }); i += num[1].length; continue; }
-      const ref = /^(\$?[A-Za-z]{1,3}\$?\d+)(?::(\$?[A-Za-z]{1,3}\$?\d+))?/.exec(src.slice(i));
-      if (ref && !/^[A-Za-z_(]/.test(src.slice(i + ref[0].length))) {
-        t.push(ref[2] ? { t: 'range', a: ref[1], b: ref[2] } : { t: 'ref', v: ref[1] });
-        i += ref[0].length; continue;
-      }
-      const colr = /^(\$?[A-Za-z]{1,3}):(\$?[A-Za-z]{1,3})(?![A-Za-z0-9_(.])/.exec(src.slice(i));
-      if (colr) { t.push({ t: 'range', a: colr[1].replace('$', '') + '1', b: colr[2].replace('$', '') + MAXROW }); i += colr[0].length; continue; }
-      const rowr = /^\$?(\d+):\$?(\d+)(?![A-Za-z0-9_(.])/.exec(src.slice(i));
-      if (rowr) { t.push({ t: 'range', a: 'A' + rowr[1], b: 'ZZ' + rowr[2] }); i += rowr[0].length; continue; }
-      const err7 = /^#(?:N\/A|NAME\?|VALUE!|REF!|DIV\/0!|NUM!|NULL!)/i.exec(src.slice(i));
-      if (err7) { t.push({ t: 'err', v: err7[0].toUpperCase() }); i += err7[0].length; continue; }
+      const hit = matchRef(src.slice(i));
+      if (hit) { t.push(hit.tok); i += hit.len; continue; }
       const id = /^[A-Za-z_][A-Za-z0-9_.]*/.exec(src.slice(i));
       if (id) { t.push({ t: 'id', v: id[0].toUpperCase() }); i += id[0].length; continue; }
       const op2 = src.slice(i, i + 2);
@@ -92,8 +161,8 @@
       if (tk.t === 'str') return { k: 'str', v: tk.v };
       if (tk.t === 'arr') return { k: 'arr', v: tk.v };
       if (tk.t === 'err') return { k: 'err', v: tk.v };
-      if (tk.t === 'ref') return { k: 'ref', v: tk.v };
-      if (tk.t === 'range') return { k: 'range', a: tk.a, b: tk.b };
+      if (tk.t === 'ref') return { k: 'ref', v: tk.v, sh: tk.sh };
+      if (tk.t === 'range') return { k: 'range', a: tk.a, b: tk.b, sh: tk.sh };
       if (tk.t === 'op' && (tk.v === '-' || tk.v === '+')) return { k: 'neg', s: tk.v === '-', e: expr(5) };
       if (tk.t === '(') { const e = expr(0); if (!next() || tokens[p - 1].t !== ')') throw err('#ERROR!'); return e; }
       if (tk.t === 'id') {
@@ -272,11 +341,33 @@
   const mapArr = (v, f) => (Array.isArray(v) ? v.map((row) => row.map((x) => { try { return f(x); } catch (e) { if (isErr(e)) return e; throw e; } })) : f(v));
   F.H.bcast = bcast; F.H.mapArr = mapArr;
 
-  /* Evaluate a sheet. cells: {A1: raw}. Returns {get(addr)-> value} with memoized values. */
-  F.evaluator = (cells) => {
+  /* Evaluate a sheet. cells: {A1: raw}. Returns {get(addr)-> value} with memoized values.
+     homeId is the stored id of the tab being evaluated; it is only needed to follow Sheet2!A1 references and is
+     worked out when omitted. Each tab touched gets its own context with its own cache and cycle detection. */
+  F.evaluator = (cells, homeId) => {
+    const astCache = new Map();
+    const byName = new Map();
+    let home = null;
+    const resolveHome = () => { if (homeId === undefined) homeId = F.sheetHome ? F.sheetHome(cells) : null; return homeId; };
+    const follow = (name) => {
+      const key = String(name).toLowerCase();
+      if (!byName.has(key)) {
+        resolveHome();
+        const hit = F.sheetResolver ? F.sheetResolver(homeId, name) : null;
+        let target = null;
+        if (hit) {
+          if (hit.id === homeId) target = home;
+          else { for (const c of byName.values()) if (c && c.id === hit.id) target = c; target = target || make(hit.cells, hit.id); }
+        }
+        byName.set(key, target);
+      }
+      const target = byName.get(key);
+      if (!target) throw err('#REF!');
+      return target.ctx;
+    };
+    function make(cells, id) {
     const cache = new Map();
     const visiting = new Set();
-    const astCache = new Map();
     const valueOf = (a) => {
       a = a.replace(/\$/g, '').toUpperCase();
       if (cache.has(a)) return cache.get(a);
@@ -309,14 +400,15 @@
       for (let r = r0; r <= r1; r++) { const row = []; for (let c = c0; c <= c1; c++) { const v = valueOf(F.addr(r, c)); if (isErr(v) && v.code === '#CIRC!') throw v; row.push(v); } out.push(row); }
       return out;
     };
-    const ctx = { valueOf, range, cells, cur: () => CUR };
+    const ctx = { valueOf, range, cells, cur: () => CUR, on: follow, tabId: () => (home && ctx === home.ctx ? resolveHome() : id) };
+    const there = (n) => (n.sh === undefined ? ctx : follow(n.sh));
     function ev(n) {
       switch (n.k) {
         case 'num': case 'str': case 'bool': case 'arr': return n.v;
         case 'miss': return undefined;
         case 'err': throw err(n.v);
-        case 'ref': { const v = valueOf(n.v); if (isErr(v)) throw v; return v; }
-        case 'range': return range(n.a, n.b);
+        case 'ref': { const v = there(n).valueOf(n.v); if (isErr(v)) throw v; return v; }
+        case 'range': return there(n).range(n.a, n.b);
         case 'name': throw err('#NAME?');
         case 'neg': { const v = ev(n.e); return mapArr(v, (x) => (n.s ? -toNum(x) : toNum(x))); }
         case 'pct': return mapArr(ev(n.e), (x) => toNum(x) / 100);
@@ -354,7 +446,10 @@
       }
       throw err('#ERROR!');
     }
-    return { get: valueOf };
+    return { id, ctx, get: valueOf };
+    }
+    home = make(cells, homeId);
+    return { get: home.get };
   };
   function literal(raw) {
     if (typeof raw === 'number') return raw;
@@ -389,27 +484,17 @@
     }
   };
 
-  /* Shift relative references in a formula by (dr, dc). Strings are left untouched. */
-  F.shift = (raw, dr, dc) => {
-    if (typeof raw !== 'string' || raw[0] !== '=') return raw;
-    let out = '', i = 0;
-    const s = raw;
-    while (i < s.length) {
-      if (s[i] === '"') { const j = s.indexOf('"', i + 1); const end = j < 0 ? s.length : j + 1; out += s.slice(i, end); i = end; continue; }
-      const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d+)/.exec(s.slice(i));
-      const prev = s[i - 1] || '';
-      if (m && !/[A-Za-z0-9_]/.test(prev) && !/^[A-Za-z0-9_(]/.test(s.slice(i + m[0].length))) {
-        let c = F.colIndex(m[2]), r = +m[4] - 1;
-        if (!m[1]) c += dc;
-        if (!m[3]) r += dr;
-        out += c < 0 || r < 0 ? '#REF!' : m[1] + F.colName(c) + m[3] + (r + 1);
-        i += m[0].length;
-        continue;
-      }
-      out += s[i++];
-    }
-    return out;
-  };
+  /* Shift relative references in a formula by (dr, dc). Strings and tab names are left untouched. */
+  F.shift = (raw, dr, dc) => F.mapRefTokens(raw, (t) => {
+    if (!t.cell) return undefined;
+    return t.prefix + t.body.split(':').map((part) => {
+      const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d+)$/.exec(part);
+      let c = F.colIndex(m[2]), r = +m[4] - 1;
+      if (!m[1]) c += dc;
+      if (!m[3]) r += dr;
+      return c < 0 || r < 0 ? '#REF!' : m[1] + F.colName(c) + m[3] + (r + 1);
+    }).join(':');
+  });
 
   /* Calculator: evaluate an expression with scientific functions. */
   F.calc = (expr, opts = {}) => {

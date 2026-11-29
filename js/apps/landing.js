@@ -11,9 +11,9 @@
 
   /* ---------- data helpers ---------- */
   const colsOf = (k) => Object.keys(K.types).filter((c) => K.types[c].app === k);
-  const itemsOf = (k) => colsOf(k).flatMap((c) => K.db.all(c).map((it) => ({ col: c, it })));
+  const itemsOf = (k) => colsOf(k).flatMap((c) => K.db.all(c).filter((it) => !(c === 'sheets' && K.book.isTab(it))).map((it) => ({ col: c, it })));
   const countOf = (k) => itemsOf(k).length;
-  const stamp = (x) => x.it.updated || x.it.created || 0;
+  const stamp = (x) => (x.col === 'sheets' ? K.book.updated(x.it) : x.it.updated || x.it.created || 0);
   const titleOf = (x) => (K.types[x.col].title(x.it) || 'Untitled');
   const hrefOf = (x) => K.types[x.col].href(x.it.id);
   const subOf = (x) => {
