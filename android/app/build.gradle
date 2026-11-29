@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.gsd.offline'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.gsd.offline'
+        minSdk 24
+        targetSdk 34
+        versionCode 43
+        versionName '4.3'
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Signed with the debug key so the APK installs straight away. Use your own key for a store release.
+            signingConfig signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { main { assets.srcDirs = ["$buildDir/gsd-assets"] } }
+}
+
+dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
+
+// Copy the web app (index.html, css, js from the repository root) into the APK's assets before every build.
+tasks.register('copyWebApp', Copy) {
+    from(rootProject.file('..')) { include 'index.html', 'css/**', 'js/**' }
+    into "$buildDir/gsd-assets"
+}
+preBuild.dependsOn copyWebApp

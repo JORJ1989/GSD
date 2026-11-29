@@ -32,6 +32,19 @@ The first launch adds a small set of sample content. To remove only the samples 
 
 > Optional: to serve GSD over HTTP (for example on a LAN), run any static server in the folder, such as `python3 -m http.server`. Data saved under `http://` is stored separately from data saved under `file://`.
 
+### Other ways to run GSD
+
+Each way keeps its own data, because the browser stores data per address. Use **Save all** and **Load saved** to move data between them.
+
+| Package | How to use it |
+|---|---|
+| **GitHub Pages** | Push this repository to GitHub, then set **Settings → Pages → Source** to *Deploy from a branch*, branch `main`, folder `/ (root)`. GSD then runs at `https://<user>.github.io/<repo>/`. |
+| **Windows** (`GSD-Windows.zip`) | Run **Install GSD.cmd**, or just **GSD.exe**. GSD.exe is a small local server (`http://127.0.0.1:17325`, reachable from this computer only) with the whole app built in. It opens GSD in your default browser. Build it with `sh tools/build-windows.sh` (needs Go). |
+| **Android** (`GSD-Android.zip`) | Install **GSD.apk**. The app runs entirely on the phone and has no internet permission. Exports go to Downloads/GSD. The project is in `android/`. |
+| **Single file** (`GSD-single.html`) | The whole app in one HTML file, to open from anywhere. Build it with `python3 tools/build-single.py`. |
+
+`.github/workflows/build.yml` builds the Windows, Android and single-file packages on every push to `main`; download them from the run's **Artifacts**. Pushing a tag such as `v4.3` also attaches them to a GitHub Release.
+
 ## 2. Your data
 
 Three buttons sit at the bottom of the sidebar. They also appear in **Settings → General** and **Settings → Data**, and in the command palette.
@@ -55,7 +68,7 @@ Keep a backup before you clear browser data. Also keep one before you move the f
 
 | App | Formats |
 |---|---|
-| Docs | **DOCX**, **PDF**, HTML, Markdown, text |
+| Docs | **DOCX** (full: see [Docs Pro](#docs-pro-word-features-in-docs)), **PDF** (any font and script), **ODT**, **XPS**, HTML, Markdown, text. Imports .docx, .doc, .odt and more |
 | Notes | **DOCX**, **PDF**, Markdown |
 | Sheets | **XLSX** (values, formulas, bold/italic, alignment, fill colors, column widths, frozen header), **PDF**, CSV, SVG charts |
 | Slides | **PPTX** (layouts, themes, accent color, images, speaker notes), **PDF** (one page per slide), HTML presentation, Markdown outline |
@@ -550,7 +563,34 @@ Limits:
 
 ### Word-style tools in Docs (717 new)
 
-Docs gains 717 tools in two files, searchable from the Plus button: font and character formatting, paragraph and spacing, lists and numbering, styles, page layout and view (A, 333 tools); inserts such as cover pages, callouts, equations and quick tables, SVG charts from tables, picture filters and shapes, table styles, formulas and sorting, table of contents, footnotes, captions, index, bibliography, mail merge and building blocks (B, 384 tools). Docs now has 917 Plus tools in total. These are tools in the editor, not a copy of Word: there is no real-time layout engine, tracked changes, or Word's own field codes.
+Docs gains 717 tools in two files, searchable from the Plus button: font and character formatting, paragraph and spacing, lists and numbering, styles, page layout and view (A, 333 tools); inserts such as cover pages, callouts, equations and quick tables, SVG charts from tables, picture filters and shapes, table styles, formulas and sorting, table of contents, footnotes, captions, index, bibliography, mail merge and building blocks (B, 384 tools). Docs now has 917 Plus tools in total. Page layout, tracked changes and Word fields are covered by [Docs Pro](#docs-pro-word-features-in-docs).
+
+### Docs Pro: Word features in Docs
+
+Docs now has Word's main features, spread over twelve files (`js/apps/docs-pro-*.js`). All of them work offline: nothing is sent to a server and nothing is loaded from the network. Every feature is in the ribbon (new **Draw**, **References**, **Mailings** and **Developer** tabs, plus new groups on Home, Insert, Layout, Review and View), in the Plus menu and in the command palette.
+
+| Area | What you get |
+|---|---|
+| **Review** | Track Changes (insertions, deletions, formatting) with All, Simple, No markup and Original views. Accept or reject one change, all changes, or one person's changes. Lock tracking with a password. Threaded comments with replies, @mentions and resolve. Compare two documents (GSD, Word, OpenDocument, HTML or text) word by word, and Combine several reviewers' copies. Co-authoring between browsers over WebRTC (peer to peer, no server) with remote cursors and paragraph locks. Review files carry a copy out for review and back for merging. |
+| **Protection** | Password encryption (AES-GCM, PBKDF2). Restrict editing to read only, tracked changes, comments or forms, with editable exceptions. Mark as Final. Digital signatures (ECDSA P-256) and signature lines. |
+| **Proofing** | Spelling with its own dictionary and a custom dictionary, grammar and style rules, thesaurus and definitions, AutoCorrect and AutoFormat as you type, and an accessibility checker. |
+| **Speech and AI** | Read Aloud, Immersive Reader and dictation. Translation and the assistant (summarise, rewrite, proofread, ask) use the browser's built-in on-device models. |
+| **Layout** | Print Layout with real pages as you type: widow and orphan control, headings kept with the next paragraph, and table rows moved whole. Sections with their own size, orientation and margins. Headers and footers with different first page, odd and even pages and link to previous. Footnotes at the bottom of their page. Page numbers and formats, watermarks, page colour and borders, and columns. Print with page ranges, booklet, several pages per sheet and manual duplex. Web Layout, Draft, Split and Side by side views. |
+| **Objects** | Floating text boxes (linked so text flows between them), all seven wrapping styles, shapes, SmartArt, charts (editable data, or a live link to a Sheet range), icons, 3D models (OBJ, STL, GLB), screenshots, video and audio, embedded files, linked Sheet ranges, picture crop, background removal, compression and reset, and ink drawing with ink to shape. |
+| **Equations** | LaTeX or plain-text equation editor with live preview and symbol palettes, numbered display equations, $…$ conversion, and handwriting input. Exported as Office Math to Word and MathML to OpenDocument. |
+| **Fields and controls** | Word fields (PAGE, NUMPAGES, DATE, IF, =, SEQ, REF, PAGEREF, SET, ASK, FILLIN, DOCPROPERTY, nested fields, switches) with F9, Alt+F9 and Ctrl+F11. Content controls (text, rich text, check box, combo box, drop-down, date, picture, repeating section), legacy form fields, design mode, forms-only protection, and form data export and import. |
+| **Macros and add-ins** | Recordable macros in a small, safe macro language, and add-ins (packages of macros and snippets) installed from a file. |
+| **Mailings** | Mail merge into letters, e-mail, envelopes, labels and directories. Recipients come from Sheets, Excel, OpenDocument, CSV, Contacts, Outlook CSV, vCards or a typed list. Merge rules (IF, ASK, FILLIN, NEXT, NEXTIF, SKIPIF, SET, MERGEREC, MERGESEQ) and record-by-record preview. |
+| **References** | Citations and a source manager in APA 7, MLA 9, Chicago (author-date and notes), Harvard, IEEE and Vancouver. A bibliography that updates itself. BibTeX, RIS and CSL-JSON import and export, with the Citations app as a source. Table of authorities, master documents with subdocuments, and table of contents. |
+| **Typography** | OpenType features (ligatures, number forms, stylistic sets, kerning, small caps, spacing and position), and fonts embedded in the document from a font file or from your installed fonts. |
+| **Files** | Word export (.docx) keeps styles, lists, tables, pictures, text boxes, sections, headers and footers, watermarks, footnotes, comments with replies, tracked changes, fields, equations, content controls, protection and embedded fonts. Word import brings all of that back, and old .doc files can be imported too. PDF export lays out the pages as they appear on screen and keeps every font and script (see below). Also exports OpenDocument (.odt) and XPS. |
+
+**PDF with any font.** PDF is made from the laid-out pages, so text sits where it sits on screen.
+
+- Fonts embedded in the document are built into the PDF as real fonts. With **Embed installed fonts** ticked, so are fonts installed on your computer, where the browser allows it.
+- Any other font, and scripts that need shaping such as Arabic, Hebrew and Indic scripts, are drawn as sharp glyph images. The text can still be searched and copied.
+- Emoji keep their colour.
+- Links, bookmarks from headings, the watermark and the title and author are kept.
 
 ### Spreadsheet function library (450 functions)
 
@@ -1004,6 +1044,19 @@ js/core/import.js     the file importer (K.imp): Word, Excel, PowerPoint, OpenDo
 js/apps/docs-plus.js, sheets-plus.js, slides-plus.js, notes-plus.js  the first 100 Plus tools for each editor (load after editor-plus.js)
 js/apps/docs-plus2.js, sheets-plus2.js, slides-plus2.js, notes-plus2.js  100 more Plus tools for each editor, each with an Import group (load after the first batch)
 js/apps/docs-word-a.js, docs-word-b.js  717 Word-style tools for Docs (font, paragraph, lists, styles, page layout, view; inserts, pictures, tables, references, mail merge)
+js/apps/docs-pro-core.js     Docs Pro shared helpers: task pane, status bar, ribbon and Plus registration
+js/apps/docs-pro-review.js   Track Changes and threaded comments
+js/apps/docs-pro-review2.js  Compare, Combine, co-authoring, review files, encryption, restrict editing, signatures
+js/apps/docs-pro-proof.js    spelling, grammar, thesaurus, AutoCorrect, accessibility, translation, speech, on-device AI
+js/apps/docs-pro-layout.js   pagination, sections, headers and footers, print and booklet, views
+js/apps/docs-pro-objects.js  text boxes, wrapping, shapes, SmartArt, charts, pictures, 3D, media, ink
+js/apps/docs-pro-math.js     equation editor, OMML and MathML output
+js/apps/docs-pro-fields.js   fields, content controls and forms, macros, add-ins
+js/apps/docs-pro-mail.js     mail merge, envelopes, labels
+js/apps/docs-pro-refs.js     citations, bibliography, table of authorities, master documents, OpenType, embedded fonts
+js/apps/docs-pro-docx.js     .docx writer and reader, .doc reader
+js/apps/docs-pro-pdf.js      PDF (any font), XPS and ODT export
+js/apps/docs-pro-ribbon.js   References, Mailings, Draw and Developer tabs and the other Docs Pro ribbon groups
 js/apps/power-core.js, power-formula.js, power-data.js, power-analysis.js, power-out.js  Sheets Power (40 features)
 js/apps/ribbon.js     Office-style ribbon for Docs, Sheets and Slides (loads after power-out.js)
 js/apps/landing.js    Landing pages for every app and section; sidebar links (loads after ribbon.js)
@@ -1036,6 +1089,12 @@ tests/*.test.js       automated QA suites
 ## 7. Quality assurance
 
 Fourteen automated suites run in headless Chrome against the `file://` build. The first five passed for version 4.1 before the 87 new apps were added. The last eight (`apps87`, `plus50`, `coreplus`, `miscplus`, `editorplus`, `import`, `pivot` and `formulas`) have not been run in a real browser yet.
+
+**Docs Pro suites** (`tests/docs-pro/`, run one with `node tests/docs-pro/<name>.test.js`). All 12 pass in headless Chrome: review 31, proof 26, layout 19, objects 20, math 11, fields 24, mail 14, refs 22, docx 19, doc 5, pdf 10, ribbon 8, a total of 209 checks. The file checks also use outside tools:
+
+- Word files are opened with python-docx and LibreOffice.
+- PDFs are checked with qpdf and poppler (text extraction in Greek, Cyrillic, Chinese, Arabic and Hebrew, and font embedding).
+- ODT files are opened with LibreOffice.
 
 | Pass | Suite | Result |
 |---|---|---|
@@ -1130,10 +1189,14 @@ The old Keystone storage is left untouched as a safety net. Keystone backup file
 
 - **One device.** Data stays in one browser profile on one device. To move it, use **Save all**, then **Load saved → Merge** on the other device.
 - **Undo history.** Undo covers the current session. Snapshots and backups cover longer periods.
-- **Docs.** Docs uses the browser's rich-text editing, so markup can differ slightly between browsers. Comments are simple inline notes, and there are no tracked changes. Imported Word files keep their text and formatting but not headers, footers or footnotes (see [Importing Word, Excel, PowerPoint and other files](#importing-word-excel-powerpoint-and-other-files)).
-- **Exports.**
-  - PDF export uses the standard PDF fonts, so characters outside Western European scripts are replaced.
-  - DOCX and PPTX keep structure and basic formatting, not every visual detail.
+- **Docs.** Docs uses the browser's rich-text editing, so markup can differ slightly between browsers. What Docs Pro cannot do offline, or does only in part:
+  - **Online features.** There are no Office Store add-ins, online pictures, cloud co-authoring or sending e-mail. Co-authoring is peer to peer: the two people swap a connection code. E-mail merge writes .eml files for your mail program to send.
+  - **AI, translation and dictation.** These need the browser's built-in on-device models (recent Chrome). Where they are missing, the features say so and send nothing anywhere, except dictation: if a browser offers only online speech recognition, Docs asks before using it, because the browser sends the audio, not GSD.
+  - **Macros.** Macros use GSD's own safe macro language, not VBA. VBA in .docm files is not run.
+  - **Ink.** Ink equations use simple handwriting recognition for common symbols.
+  - **Layout.** Page layout is close to Word, not identical. Multi-column sections are not paginated column by column, table header rows do not repeat on each page, and a section's own page width applies to its pages but not to the editing view.
+  - **Imports.** Old .doc files import text, paragraphs and tables only. Pictures and formatting in them are lost: save as .docx in Word for a full import.
+  - **Exports.** XPS pages are page images. ODT drops tracked deletions (insertions are kept as normal text). In PDF, fonts that are neither embedded in the document nor readable from your computer become glyph images, which print sharply but are larger.
 - **Formulas.** Array-returning functions (SORT, FILTER, UNIQUE, SEQUENCE and so on) do not spill into neighbouring cells: a cell shows the first value, and the full array works inside another function (`SUM(FILTER(...))`, `INDEX(SORT(...),2)`). LET, LAMBDA, MAP, REDUCE, and the web, cube, image and stock functions are not implemented. LINEST returns the slope and intercept row only. Results were checked against published Excel values, but only in a test harness; edge cases may differ from Excel. Distribution functions are accurate to about 1e-9 to 1e-12, not bit-identical to Excel. The Sheets importer still says about 70 functions in its help text.
 - **Pivot tables.** A pivot is a snapshot of values, not a live formula range: it updates on Refresh, on Edit, or when the sheet is opened and the source changed (if that option is on). It is not exported to Excel as a native pivot table, only as the values it shows. Numbers and dates are read from the cells as the sheet shows them (dates must be YYYY-MM-DD or M/D/YYYY text). Pivots do not group on custom ranges of dates, and there are no pivot charts (select the pivot and use the Chart button).
 - **Sheets.** Each spreadsheet is one grid: no multiple tabs or merged cells, and highlight rules take one condition each. Importing a workbook with several sheets creates several spreadsheets, and merged cells are unmerged.
