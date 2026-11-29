@@ -161,8 +161,12 @@
   };
 
   /* HTML sanitizer used for any rich text that enters the app (import, paste, restore). */
-  const ALLOWED = new Set('a,b,strong,i,em,u,s,strike,del,p,div,span,br,hr,h1,h2,h3,h4,h5,h6,ul,ol,li,blockquote,pre,code,table,thead,tbody,tr,th,td,img,sub,sup,mark,font,input,label'.split(','));
-  const ATTRS = { a: ['href', 'title'], img: ['src', 'alt', 'width', 'height'], td: ['colspan', 'rowspan'], th: ['colspan', 'rowspan'], font: ['color'], input: ['type', 'checked'], '*': ['style', 'class', 'data-checked'] };
+  const ALLOWED = new Set('a,b,strong,i,em,u,s,strike,del,ins,p,div,span,br,hr,h1,h2,h3,h4,h5,h6,ul,ol,li,blockquote,pre,code,table,thead,tbody,tfoot,caption,colgroup,col,tr,th,td,img,sub,sup,mark,font,input,label,small,kbd,abbr,cite,q,dl,dt,dd,figure,figcaption,video,audio'.split(','));
+  const ATTRS = { a: ['href', 'title'], img: ['src', 'alt', 'width', 'height'], td: ['colspan', 'rowspan'], th: ['colspan', 'rowspan'], col: ['span'], font: ['color'], input: ['type', 'checked'], video: ['src', 'controls', 'width', 'height'], audio: ['src', 'controls'], ol: ['start', 'type', 'reversed'], li: ['value'], '*': ['style', 'class', 'data-checked', 'title', 'dir', 'lang', 'id', 'contenteditable', 'spellcheck'] };
+  /* ids may only use the prefixes Docs gives bookmarks, headings, notes, captions and fields, so pasted HTML cannot take over the app's own element ids */
+  const SAFE_ID = /^(bm-|h-|footnote-|endnote-|cap-|fn-|en-|cm-|dp-|toc-|ref-|_Toc|_Ref)[\w.:-]{0,120}$/;
+  /* data-* attributes are inert; their names are limited to letters, digits and dashes */
+  const SAFE_DATA = /^data-[a-z][a-z0-9-]{0,40}$/;
   const safeUrl = (u, img) => {
     u = String(u || '').trim();
     if (/^(https?:|mailto:|tel:|#)/i.test(u)) return u;
@@ -170,11 +174,13 @@
     if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) return u; // relative
     return '';
   };
+  /* document formatting properties; anything that loads a resource (url()) or escapes the page (position: fixed) is dropped */
+  const SAFE_PROP = /^(text-[a-z-]+|font(-[a-z-]+)?|color|background(-color)?|width|height|min-(width|height)|max-(width|height)|margin(-[a-z]+)?|padding(-[a-z]+)?|border(-[a-z-]+)?|outline(-[a-z-]+)?|line-height|letter-spacing|word-spacing|white-space|vertical-align|float|clear|display|position|left|top|right|bottom|z-index|opacity|transform(-origin)?|filter|box-shadow|box-sizing|list-style(-[a-z]+)?|counter-(reset|increment)|direction|unicode-bidi|hyphens|-webkit-hyphens|columns?|column-[a-z-]+|break-[a-z]+|page-break-[a-z]+|orphans|widows|writing-mode|object-(fit|position)|clip-path|shape-(outside|margin|image-threshold)|overflow(-[xy])?|tab-size|-webkit-text-stroke(-[a-z]+)?|mix-blend-mode|border-collapse|border-spacing|table-layout|caption-side|empty-cells|aspect-ratio|resize|user-select|-webkit-user-select|cursor|visibility|font-feature-settings|font-variant(-[a-z]+)?|font-kerning|text-indent|--[a-z0-9-]+)\s*:/i;
   const safeStyle = (s) =>
     String(s || '')
       .split(';')
       .map((x) => x.trim())
-      .filter((x) => /^(text-align|font-weight|font-style|text-decoration|color|background-color|width|margin-left)\s*:/i.test(x) && !/url\(|expression/i.test(x))
+      .filter((x) => SAFE_PROP.test(x) && !/url\s*\(|expression|javascript:|behaviou?r|-moz-binding|@import|\\/i.test(x) && !/^position\s*:\s*(fixed|sticky)/i.test(x))
       .join(';');
   U.sanitizeHtml = (html) => {
     const doc = new DOMParser().parseFromString('<body>' + String(html || '') + '</body>', 'text/html');
@@ -192,13 +198,15 @@
         if (tag === 'input' && ch.getAttribute('type') !== 'checkbox') return ch.remove();
         Array.from(ch.attributes).forEach((a) => {
           const n = a.name.toLowerCase();
-          const ok = (ATTRS[tag] || []).includes(n) || ATTRS['*'].includes(n);
+          const ok = (ATTRS[tag] || []).includes(n) || ATTRS['*'].includes(n) || SAFE_DATA.test(n);
           if (!ok) return ch.removeAttribute(a.name);
+          if (n === 'id' && !SAFE_ID.test(a.value)) return ch.removeAttribute(a.name);
+          if (n === 'contenteditable' && a.value !== 'false' && a.value !== 'true') return ch.removeAttribute(a.name);
           if (n === 'href') {
             const v = safeUrl(a.value, false);
             v ? ch.setAttribute('href', v) : ch.removeAttribute('href');
           } else if (n === 'src') {
-            const v = safeUrl(a.value, true);
+            const v = (tag === 'video' || tag === 'audio') ? (/^(data:(video|audio)\/|blob:)/i.test(a.value.trim()) ? a.value.trim() : '') : safeUrl(a.value, true);
             v ? ch.setAttribute('src', v) : ch.removeAttribute('src');
           } else if (n === 'style') {
             const v = safeStyle(a.value);
