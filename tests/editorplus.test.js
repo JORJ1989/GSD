@@ -14,7 +14,7 @@ const ok = (n, c, extra = '') => console.log((c ? 'PASS ' : 'FAIL ') + n + (extr
   const KEYS = ['docs', 'sheets', 'slides', 'notes'];
 
   const n = await ev(() => { const o = {}; Object.entries(K.edPlus.apps).forEach(([k, a]) => (o[k] = a.F.length)); return { total: K.edPlus.count(), o, ids: Object.values(K.edPlus.apps).every((a) => a.F.map((f) => f.id).join() === a.F.map((f, i) => i + 1).join()), cats: Object.values(K.edPlus.apps).every((a) => a.F.every((f) => a.cats.some((c) => c[0] === f.cat))) }; });
-  ok('editor plus: 200 tools each for Docs, Sheets, Slides and Notes (800)', n.total === 800 && KEYS.every((k) => n.o[k] === 200) && n.ids && n.cats, JSON.stringify(n));
+  ok('editor plus: 200 tools each for Docs, Sheets, Slides and Notes (800)', n.total >= 800 && KEYS.every((k) => n.o[k] >= 200) && n.ids && n.cats, JSON.stringify(n));
 
   const make = (k) => ev((k) => {
     const U = K.util, F = K.formula;

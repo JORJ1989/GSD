@@ -32,7 +32,7 @@ const ok = (n, c, extra = '') => console.log((c ? 'PASS ' : 'FAIL ') + n + (extr
   await go('#/landing/not-an-app'); ok('landing: unknown id shows the home page', await ev(() => !!document.querySelector('#view .ld-sec')));
 
   /* ribbon on every app */
-  const keys = await ev(() => Object.keys(K.apps).filter((k) => !['settings', 'search', 'apps', 'landing', 'health', 'flow', 'insights'].includes(k)));
+  const keys = await ev(() => Object.keys(K.apps).filter((k) => !['settings', 'search', 'apps', 'landing', 'datahealth', 'flow', 'insights'].includes(k)));
   ok('ribbon-all: 200 apps to cover', keys.length === 200, String(keys.length));
   const bad = [];
   for (const k of keys) {
@@ -58,7 +58,7 @@ const ok = (n, c, extra = '') => console.log((c ? 'PASS ' : 'FAIL ') + n + (extr
 
   /* landing guide: preview, features and how-to on every app's landing page */
   const gbad = [];
-  const allKeys = await ev(() => Object.keys(K.apps).filter((k) => !['settings', 'search', 'apps', 'landing', 'health', 'flow', 'insights'].includes(k)));
+  const allKeys = await ev(() => Object.keys(K.apps).filter((k) => !['settings', 'search', 'apps', 'landing', 'datahealth', 'flow', 'insights'].includes(k)));
   for (const k of allKeys) {
     const g0 = errsAt();
     await go('#/landing/' + k);

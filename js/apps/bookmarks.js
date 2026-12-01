@@ -6,10 +6,10 @@
   K.type('bookmarks', { label: 'Bookmark', icon: 'bookmarks', app: 'bookmarks', title: (b) => b.title, text: (b) => (b.url || '') + ' ' + (b.description || ''), href: (id) => '#/bookmarks/' + id });
 
   const st = { tag: '', sort: null, q: '', layout: 'grid' };
-  const tableRows = () => [['Title', 'URL', 'Description', 'Tags', 'Favorite', 'Visits', 'Added']].concat(K.db.all('bookmarks').sort((a, b) => a.title.localeCompare(b.title)).map((b) => [b.title, b.url, b.description || '', (b.tags || []).join(', '), b.favorite ? 'yes' : '', b.visits || 0, U.ymd(new Date(b.created))]));
+  const tableRows = () => [['Title', 'URL', 'Description', 'Tags', 'Favorite', 'Visits', 'Added']].concat(K.db.all('bookmarks').sort((a, b) => (a.title || '').localeCompare(b.title || '')).map((b) => [b.title || '', b.url || '', b.description || '', (b.tags || []).join(', '), b.favorite ? 'yes' : '', b.visits || 0, U.ymd(new Date(b.created))]));
   const dedupe = () => {
     const seen = {}, dup = [];
-    K.db.all('bookmarks').sort((a, b) => a.created - b.created).forEach((b) => { const k = b.url.replace(/\/+$/, '').replace(/^https?:\/\/(www\.)?/i, '').toLowerCase(); if (seen[k]) dup.push(b); else seen[k] = b; });
+    K.db.all('bookmarks').sort((a, b) => a.created - b.created).forEach((b) => { const k = (b.url || '').replace(/\/+$/, '').replace(/^https?:\/\/(www\.)?/i, '').toLowerCase(); if (seen[k]) dup.push(b); else seen[k] = b; });
     if (!dup.length) return UI.toast('No duplicate URLs');
     K.db.batch('Remove duplicate bookmarks', () => dup.forEach((b) => K.db.remove('bookmarks', b.id)));
     UI.toast('Removed ' + dup.length + ' duplicate' + (dup.length === 1 ? '' : 's'), { action: { label: 'Undo', run: K.shell.undo } });
@@ -94,7 +94,7 @@
       const el = U.h(`<div>
         <div class="toolbar">
           <input class="inp sm" type="search" data-q placeholder="Filter bookmarks" value="${esc(st.q)}" style="max-width:280px">
-          <select class="inp sm" data-sort style="width:auto"><option value="recent">Recently added</option><option value="visited">Most visited</option><option value="last">Last opened</option><option value="az">A–Z</option><option value="domain">By site</option></select>
+          <select class="inp sm" data-sort aria-label="Sort bookmarks" style="width:auto"><option value="recent">Recently added</option><option value="visited">Most visited</option><option value="last">Last opened</option><option value="az">A–Z</option><option value="domain">By site</option></select>
           <input class="inp sm" data-paste placeholder="Paste a URL and press Enter" style="max-width:240px" aria-label="Quick add URL">
           <span class="grow"></span>
           <span class="muted sm" data-count></span>
@@ -110,7 +110,7 @@
       const grid = el.querySelector('[data-grid]');
       const draw = () => {
         let list = K.db.all('bookmarks').filter((b) => (!st.tag || (special[st.tag] ? special[st.tag](b) : (b.tags || []).includes(st.tag))) && (!st.q || U.fuzzy(st.q, b.title + ' ' + b.url + ' ' + (b.description || '') + ' ' + (b.tags || []).join(' '))));
-        const s = { recent: (a, b) => b.created - a.created, visited: (a, b) => (b.visits || 0) - (a.visits || 0), last: (a, b) => (b.lastVisit || 0) - (a.lastVisit || 0), az: (a, b) => a.title.localeCompare(b.title), domain: (a, b) => host(a.url).localeCompare(host(b.url)) || a.title.localeCompare(b.title) }[st.sort];
+        const s = { recent: (a, b) => b.created - a.created, visited: (a, b) => (b.visits || 0) - (a.visits || 0), last: (a, b) => (b.lastVisit || 0) - (a.lastVisit || 0), az: (a, b) => (a.title || '').localeCompare(b.title || ''), domain: (a, b) => host(a.url).localeCompare(host(b.url)) || (a.title || '').localeCompare(b.title || '') }[st.sort];
         list.sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0) || s(a, b));
         el.querySelector('[data-count]').textContent = list.length + ' of ' + K.db.count('bookmarks');
         st.shown = list;

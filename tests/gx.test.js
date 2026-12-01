@@ -19,7 +19,7 @@ const ok = (n, c, extra = '') => console.log((c ? 'PASS ' : 'FAIL ') + n + (extr
   await ev((k) => { K.gx.set('navPinned', [k]); K.navPlus.apply(); }, app);
   ok('sidebar: pinned app appears under Favorites', await ev((k) => !!document.querySelector('.gx-fav [data-app="' + k + '"]'), app));
   await ev(() => { K.gx.set('navPinned', []); K.navPlus.apply(); });
-  for (const [h, t] of [['#/health', 'Data health'], ['#/flow', 'Automations'], ['#/insights', 'Insights overview']]) { await go(h); ok('page: ' + h + ' renders', await ev((t) => document.querySelector('#view').innerText.includes(t), t)); }
+  for (const [h, t] of [['#/datahealth', 'Data health'], ['#/flow', 'Automations'], ['#/insights', 'Insights overview']]) { await go(h); ok('page: ' + h + ' renders', await ev((t) => document.querySelector('#view').innerText.includes(t), t)); }
   ok('page: no ribbon on the new pages', await ev(() => !document.querySelector('.rb-gen')));
   await ev(() => K.gx.selfCheckDialog()); await page.waitForFunction(() => /checks passed/.test((document.querySelector('.gx-dlg') || {}).innerText || ''), null, { timeout: 120000 });
   const sc = await ev(() => document.querySelector('.gx-dlg').innerText);

@@ -156,7 +156,7 @@
   const strip = (host) => {
     if (!host || host.querySelector('.gx-home')) return;
     const items = collect(), recent = recentItems(), due = dueToday();
-    const el = U.h('<div class="gx-home gx-page"><div class="gx-row"><a class="btn sm" href="#/insights">Insights overview</a><a class="btn sm" href="#/flow">Automations</a><a class="btn sm" href="#/health">Data health</a><button class="btn sm" data-cap>Quick capture (Alt+Shift+N)</button></div>' +
+    const el = U.h('<div class="gx-home gx-page"><div class="gx-row"><a class="btn sm" href="#/insights">Insights overview</a><a class="btn sm" href="#/flow">Automations</a><a class="btn sm" href="#/datahealth">Data health</a><button class="btn sm" data-cap>Quick capture (Alt+Shift+N)</button></div>' +
       (due.length ? '<h2>Today</h2><ul>' + due.map((x) => '<li><a href="' + K.landing.href(x.app) + '">' + esc(titleOf(K.rec.defs[x.app].col, x.it)) + '</a> <span class="gx-muted">' + esc(nameOf(x.app)) + '</span></li>').join('') + '</ul>' : '') +
       (pins().length ? '<h2>Pinned numbers</h2>' + insightsHTML(items, true) : '') +
       (recent.length ? '<h2>Recently changed</h2><ul>' + recent.map((x) => '<li><a href="' + K.landing.href(x.app) + '">' + esc(titleOf(K.rec.defs[x.app].col, x.it)) + '</a> <span class="gx-muted">' + esc(nameOf(x.app)) + '</span></li>').join('') + '</ul>' : '') + '</div>');

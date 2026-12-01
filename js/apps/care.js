@@ -1,6 +1,6 @@
 /* Care: protecting your data and finding problems.
    6 Storage meter and warning        7 Backup reminder            8 Automatic backup to a folder you choose
-   9 Move to another device wizard   10 Data health page (#/health) 11 Error log   12 In-app self-check
+   9 Move to another device wizard   10 Data health page (#/datahealth) 11 Error log   12 In-app self-check
    The self-check draws every app, every view and every landing page off screen and lists whatever fails: run it in the real
    app (Data health, Run self-check, or the palette) to find what a stub could not. Load after nav-plus.js. */
 (function () {
@@ -40,7 +40,7 @@
   const sidebarMeter = async () => {
     const foot = document.querySelector('.sb-data'); if (!foot) return;
     let m = document.getElementById('gx-store');
-    if (!m) { m = U.h('<a id="gx-store" href="#/health" class="gx-card" style="display:block;margin:6px 10px;padding:6px 8px;font-size:11px;color:var(--text-2);text-decoration:none" title="Storage and data health"></a>'); foot.parentNode.insertBefore(m, foot); }
+    if (!m) { m = U.h('<a id="gx-store" href="#/datahealth" class="gx-card" style="display:block;margin:6px 10px;padding:6px 8px;font-size:11px;color:var(--text-2);text-decoration:none" title="Storage and data health"></a>'); foot.parentNode.insertBefore(m, foot); }
     const s = await storage();
     if (s.unknown) { m.innerHTML = 'Data health'; return; }
     m.innerHTML = 'Storage ' + esc(mb(s.usage)) + (s.quota ? ' of ' + esc(mb(s.quota)) : '') + bar(s.pct);
@@ -170,7 +170,7 @@
   gx.selfCheckDialog = selfCheckDialog;
 
   /* ---------- 10 data health page ---------- */
-  gx.page('health', 'Data health', 'check', (el) => {
+  gx.page('datahealth', 'Data health', 'check', (el) => {
     const draw = async () => {
       const s = await storage();
       const sizes = cols().map((c) => { let n = 0, len = 0; try { const a = K.db.all(c); n = a.length; len = JSON.stringify(a).length; } catch (e) { /* ignore */ } return { c, n, len }; }).filter((x) => x.n).sort((a, b) => b.len - a.len);
@@ -200,6 +200,6 @@
   S.render = function () { const out = r0.apply(this, arguments); try { sidebarMeter(); checkReminder(); } catch (e) { console.warn('care', e); } return out; };
   setTimeout(() => { try { autoFolder(); } catch (e) { /* ignore */ } }, 4000);
   setInterval(() => { try { autoFolder(); } catch (e) { /* ignore */ } }, 3600e3);
-  [['Data health', 'check', () => gx.go('#/health')], ['Run self-check', 'check', selfCheckDialog], ['Error log', 'bug', errorDialog], ['Move to another device', 'upload', moveWizard], ['Back up to my backup folder now', 'download', () => folderBackup(true)], ['Choose a backup folder', 'download', pickFolder]].forEach(([title, icon, run]) => gx.cmd({ title, icon, group: 'General', run }));
+  [['Data health', 'check', () => gx.go('#/datahealth')], ['Run self-check', 'check', selfCheckDialog], ['Error log', 'bug', errorDialog], ['Move to another device', 'upload', moveWizard], ['Back up to my backup folder now', 'download', () => folderBackup(true)], ['Choose a backup folder', 'download', pickFolder]].forEach(([title, icon, run]) => gx.cmd({ title, icon, group: 'General', run }));
   K.care = { storage, errors, report, selfCheck, folderBackup, moveWizard };
 })();

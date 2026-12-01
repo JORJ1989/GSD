@@ -11,7 +11,7 @@
   if (!RB || !RB.api) { console.warn('ribbon-all: ribbon.js must load first'); return; }
   const { b, L, m, sel, stack, row, grp, build, viaMenu, LS } = RB.api;
   const U = K.util, UI = K.ui, S = K.shell;
-  const SKIP = ['settings', 'search', 'apps', 'landing'].concat((K.gx && K.gx.PAGES) || ['health', 'flow', 'insights']);
+  const SKIP = ['settings', 'search', 'apps', 'landing'].concat((K.gx && K.gx.PAGES) || ['datahealth', 'flow', 'insights']);
   const EDIT = ['docs', 'sheets', 'slides'];
 
   /* ---------- helpers ---------- */

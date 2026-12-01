@@ -46,7 +46,7 @@
   gx.cmd = (o) => { try { if (K.cmd) K.cmd(o); } catch (e) { /* ignore */ } };
   gx.page = (key, title, icon, render) => { K.register({ key, title, noun: title, icon, group: 'Workspace', render(view, r) { const el = U.h('<div class="gx-page"></div>'); view.appendChild(el); return render(el, r); }, commands: [] }); };
   /* routes that are pages, not apps: no generic ribbon */
-  gx.PAGES = ['health', 'flow', 'insights'];
+  gx.PAGES = ['datahealth', 'flow', 'insights'];
 
   const st = document.createElement('style');
   st.setAttribute('data-gx', '');
@@ -77,7 +77,7 @@
   document.head.appendChild(st);
 
   /* ---------- sidebar ---------- */
-  const SKIPREC = ['settings', 'search', 'apps', 'landing', 'health', 'flow', 'insights'];
+  const SKIPREC = ['settings', 'search', 'apps', 'landing', 'datahealth', 'flow', 'insights'];
   const hidden = () => gx.get('navHidden', []);
   const pinned = () => gx.get('navPinned', []);
   const order = () => gx.get('navOrder', []);
