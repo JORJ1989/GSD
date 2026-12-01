@@ -1,5 +1,7 @@
 # GSD
 
+**Live version:** https://jorj2026.github.io/start/games/gsd/ — the app is now developed in [`JORJ2026/start`](https://github.com/JORJ2026/start/tree/main/games/gsd) under `games/gsd`; this repository is the earlier source and test suite.
+
 GSD is an offline productivity workspace written in plain HTML, CSS and JavaScript. It includes:
 
 - Documents, spreadsheets and presentations
