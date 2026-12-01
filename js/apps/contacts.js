@@ -25,7 +25,8 @@
   const dupGroups = () => {
     const by = {};
     K.db.all('contacts').forEach((c) => {
-      const keys = [c.title.trim().toLowerCase()].concat((c.emails || []).map((e) => e.toLowerCase()));
+      const digits = (x) => String(x).replace(/\D/g, '').slice(-9);
+      const keys = [c.title.trim().toLowerCase()].concat((c.emails || []).map((e) => e.toLowerCase()), (c.phones || []).map(digits).filter((d) => d.length >= 7).map((d) => 'tel:' + d));
       keys.forEach((k) => { if (k) (by[k] = by[k] || new Set()).add(c.id); });
     });
     const seen = new Set(), out = [];
@@ -78,7 +79,7 @@
     { name: 'tags', label: 'Tags', type: 'tags', value: c.tags, full: true },
     { name: 'favorite', label: 'Favorite', type: 'checkbox', value: c.favorite }
   ];
-  const clean = (v) => { v.emails = String(v.emails || '').split(/\n|,/).map((s) => s.trim()).filter(Boolean); v.phones = String(v.phones || '').split(/\n/).map((s) => s.trim()).filter(Boolean); v.social = String(v.social || '').split(/\n/).map((s) => s.trim()).filter(Boolean); v.cadence = v.cadence ? Math.max(1, Math.round(+v.cadence)) : ''; v.title = v.title.trim(); return v; };
+  const clean = (v) => { v.emails = Array.from(new Set(String(v.emails || '').split(/\n|,/).map((s) => s.trim().toLowerCase()).filter(Boolean))); v.phones = String(v.phones || '').split(/\n/).map((s) => s.trim()).filter(Boolean); v.social = String(v.social || '').split(/\n/).map((s) => s.trim()).filter(Boolean); v.cadence = v.cadence ? Math.max(1, Math.round(+v.cadence)) : ''; v.title = v.title.trim(); return v; };
   const validate = (v) => {
     if (!v.title.trim()) return 'Name is required';
     const bad = String(v.emails || '').split(/\n|,/).map((s) => s.trim()).filter(Boolean).find((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
@@ -99,6 +100,7 @@
   /* vCard 3.0 */
   const vEsc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
   const vUn = (s) => String(s || '').replace(/\\n/gi, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\');
+  const fold = (l) => { if (l.length <= 75) return l; const out = [l.slice(0, 75)]; for (let i = 75; i < l.length; i += 74) out.push(' ' + l.slice(i, i + 74)); return out.join('\r\n'); };
   const toVcard = (list) => list.map((c) => {
     const parts = c.title.split(/\s+/);
     const last = parts.length > 1 ? parts.pop() : '';
@@ -109,11 +111,12 @@
     (c.phones || []).forEach((p) => L.push('TEL:' + vEsc(p)));
     if (c.address) L.push('ADR:;;' + vEsc(c.address) + ';;;;');
     if (c.birthday) L.push('BDAY:' + c.birthday);
+    (c.social || []).forEach((h) => L.push('X-SOCIALPROFILE:' + vEsc(h)));
     if (c.website) L.push('URL:' + c.website);
     if (c.notes) L.push('NOTE:' + vEsc(c.notes));
     if ((c.tags || []).length) L.push('CATEGORIES:' + c.tags.map(vEsc).join(','));
     L.push('END:VCARD');
-    return L.join('\r\n');
+    return L.map(fold).join('\r\n');
   }).join('\r\n') + '\r\n';
   const fromVcard = (text) => {
     text = text.replace(/\r?\n[ \t]/g, '');
@@ -127,7 +130,7 @@
         title: vUn(fn) || 'Unnamed', company: vUn((get('ORG')[0] || '').split(';')[0]), role: vUn(get('TITLE')[0] || ''),
         emails: get('EMAIL'), phones: get('TEL').map(vUn), address: vUn((get('ADR')[0] || '').split(';').filter(Boolean).join(', ')),
         birthday: /^\d{4}-\d{2}-\d{2}$/.test(bd) ? bd : '', website: get('URL')[0] || '', notes: vUn(get('NOTE')[0] || ''),
-        tags: UI.parseTags(vUn(get('CATEGORIES')[0] || ''))
+        tags: UI.parseTags(vUn(get('CATEGORIES')[0] || '')), social: get('X-SOCIALPROFILE').map(vUn)
       };
     });
   };
@@ -141,14 +144,17 @@
       const rows = U.csvParse(text);
       const head = (rows.shift() || []).map((h) => h.trim().toLowerCase());
       const ix = (...n) => head.findIndex((h) => n.some((x) => h.includes(x)));
-      const iName = ix('name'), iEmail = ix('email', 'e-mail'), iPhone = ix('phone', 'mobile'), iCo = ix('company', 'organization'), iRole = ix('title', 'role', 'job');
-      list = rows.filter((r) => r.some(Boolean)).map((r) => ({ title: r[iName] || r[0] || 'Unnamed', emails: iEmail >= 0 && r[iEmail] ? r[iEmail].split(/[;,]\s*/) : [], phones: iPhone >= 0 && r[iPhone] ? [r[iPhone]] : [], company: iCo >= 0 ? r[iCo] : '', role: iRole >= 0 && iRole !== iName ? r[iRole] : '' }));
+      const iName = ix('name'), iEmail = ix('email', 'e-mail'), iPhone = ix('phone', 'mobile'), iCo = ix('company', 'organization'), iRole = ix('title', 'role', 'job'), iBd = ix('birthday', 'bday'), iWeb = ix('website', 'url'), iAd = ix('address'), iNo = ix('notes', 'note'), iTg = ix('tags', 'categories', 'labels');
+      list = rows.filter((r) => r.some(Boolean)).map((r) => ({ title: r[iName] || r[0] || 'Unnamed', emails: iEmail >= 0 && r[iEmail] ? r[iEmail].split(/[;,]\s*/) : [], phones: iPhone >= 0 && r[iPhone] ? [r[iPhone]] : [], company: iCo >= 0 ? r[iCo] : '', role: iRole >= 0 && iRole !== iName ? r[iRole] : '', birthday: iBd >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(r[iBd] || '') ? r[iBd] : '', website: iWeb >= 0 ? r[iWeb] || '' : '', address: iAd >= 0 ? r[iAd] || '' : '', notes: iNo >= 0 ? r[iNo] || '' : '', tags: iTg >= 0 ? UI.parseTags(r[iTg] || '') : [] }));
     }
     const existing = new Set(K.db.all('contacts').map((c) => c.title.toLowerCase() + '|' + (c.emails[0] || '')));
+    const seenMail = new Set(K.db.all('contacts').flatMap((c) => (c.emails || []).map((e) => e.toLowerCase())));
     let n = 0, dup = 0;
     K.db.batch('Import contacts', () => list.forEach((c) => {
+      c.emails = (c.emails || []).map((e) => e.toLowerCase());
       const key = c.title.toLowerCase() + '|' + (c.emails[0] || '');
-      if (existing.has(key)) { dup++; return; }
+      if (existing.has(key) || c.emails.some((e) => seenMail.has(e))) { dup++; return; }
+      c.emails.forEach((e) => seenMail.add(e));
       existing.add(key);
       K.db.create('contacts', c);
       n++;
@@ -193,6 +199,7 @@
     el.querySelector('[data-logi]').onclick = async () => { const v = await UI.form({ title: 'Log interaction with ' + c.title, ok: 'Log', fields: [{ name: 'kind', label: 'Type', type: 'select', options: ['Call', 'Email', 'Meeting', 'Message', 'Coffee', 'Other'] }, { name: 'date', label: 'Date', type: 'date', value: U.today() }, { name: 'note', label: 'Note', type: 'textarea', rows: 3 }] }); if (!v) return; const x = K.db.get('contacts', c.id); K.db.update('contacts', c.id, { interactions: (x.interactions || []).concat({ date: v.date || U.today(), kind: v.kind, note: v.note }), lastContact: (v.date || U.today()) > (x.lastContact || '') ? v.date || U.today() : x.lastContact }, { label: 'Log interaction' }); };
     el.querySelector('[data-more]').onclick = (e) => UI.menu(e.currentTarget, UI.itemMenu('contacts', c, [
       { label: c.favorite ? 'Remove favorite' : 'Mark favorite', icon: 'star', run: () => K.db.update('contacts', c.id, { favorite: !c.favorite }, { label: 'Favorite' }) },
+      ...(+c.cadence ? [{ label: 'Snooze reach-out for 7 days', icon: 'clock', run: () => { K.db.update('contacts', c.id, { lastContact: U.ymd(U.addDays(new Date(), 7 - Math.max(1, +c.cadence))) }, { label: 'Snooze reach-out' }); UI.toast('Reminder moved 7 days out'); } }] : []),
       { label: 'Export vCard', icon: 'download', run: () => U.download(U.safeName(c.title) + '.vcf', toVcard([c]), 'text/vcard') },
       { label: 'Copy contact card', icon: 'copy', run: () => copy([c.title, [c.role, c.company].filter(Boolean).join(', '), ...(c.emails || []), ...(c.phones || []), c.address].filter(Boolean).join('\n')) },
       { label: 'Schedule event with contact', icon: 'calendar', run: async () => { const before = new Set(K.db.all('events').map((x) => x.id)); await K.apps.calendar.newEvent(U.today(), 10); const ne = K.db.all('events').find((x) => !before.has(x.id)); if (ne) { K.db.link('contacts:' + c.id, 'events:' + ne.id); UI.toast('Event linked to ' + c.title); } } }
@@ -224,6 +231,8 @@
             { label: 'Export all as PDF', icon: 'download', run: () => K.exp.tableExport('Contacts', tableRows(), 'pdf') },
             '-',
             { label: 'Copy emails of contacts shown', icon: 'mail', run: () => { const em = lctx.items ? [] : []; const list = K.db.all('contacts').filter((c) => (!st.fav || c.favorite) && (!st.rel || c.relation === st.rel) && (!st.tag || (c.tags || []).includes(st.tag)) && (!st.reach || (reachDue(c) && reachDue(c) <= U.today()))); list.forEach((c) => (c.emails || [])[0] && em.push(c.title + ' <' + c.emails[0] + '>')); if (!em.length) return UI.toast('No emails in this list'); copy(em.join(', ')); } },
+            { label: 'Copy phone numbers of contacts shown', icon: 'copy', run: () => { const list = K.db.all('contacts').filter((c) => (!st.fav || c.favorite) && (!st.rel || c.relation === st.rel) && (!st.tag || (c.tags || []).includes(st.tag))).sort(sorter()); const ph = []; list.forEach((c) => (c.phones || [])[0] && ph.push(c.title + ': ' + c.phones[0])); if (!ph.length) return UI.toast('No phone numbers in this list'); copy(ph.join('\n')); } },
+            { label: 'Export favorites as vCard', icon: 'download', run: () => { const f = K.db.all('contacts').filter((c) => c.favorite); if (!f.length) return UI.toast('No favorites yet'); U.download('favorites.vcf', toVcard(f), 'text/vcard'); } },
             { label: 'Find duplicates', icon: 'copy', run: findDuplicates },
             { label: 'Upcoming birthdays', icon: 'calendar', run: birthdays }
           ]);

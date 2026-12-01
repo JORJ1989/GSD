@@ -38,13 +38,17 @@
     { name: 'readLater', label: 'Read later', type: 'checkbox', value: b.readLater }
   ];
   const validate = (v) => { const u = normUrl(v.url); if (!u) return 'URL is required'; if (!/^(https?|ftp|file|mailto):/i.test(u)) return 'Only http, https, ftp, file and mailto links are allowed'; try { new URL(u); } catch (e) { return 'That does not look like a valid URL'; } return null; };
-  const clean = (v) => { v.url = normUrl(v.url); if (!v.title.trim()) v.title = host(v.url); return v; };
+  const stripTrack = (u) => { try { const x = new URL(u); let ch = false; Array.from(x.searchParams.keys()).forEach((k) => { if (/^(utm_[a-z]+|fbclid|gclid|mc_eid|igshid|ref_src)$/i.test(k)) { x.searchParams.delete(k); ch = true; } }); return ch ? x.toString() : u; } catch (e) { return u; } };
+  const urlKey = (u) => String(u || '').replace(/#.*$/, '').replace(/\/+$/, '').replace(/^https?:\/\/(www\.)?/i, '').toLowerCase();
+  const known = (u) => { const k = urlKey(u); return K.db.all('bookmarks').some((b) => urlKey(b.url) === k); };
+  K.bookmarkTools = { stripTrack, urlKey, normUrl };
+  const clean = (v) => { v.url = stripTrack(normUrl(v.url)); if (!v.title.trim()) v.title = host(v.url); return v; };
 
   const create = async (prefill = {}) => {
     const v = await UI.form({ title: 'New bookmark', fields: fields(prefill), validate, ok: 'Save' });
     if (!v) return;
     const c = clean(v);
-    if (K.db.all('bookmarks').some((b) => b.url === c.url) && !(await UI.confirm('This URL is already bookmarked. Save another copy?'))) return;
+    if (known(c.url) && !(await UI.confirm('This URL is already bookmarked. Save another copy?'))) return;
     K.db.create('bookmarks', Object.assign(c, { visits: 0, lastVisit: 0 }), { label: 'New bookmark' });
   };
   const edit = async (b) => {
@@ -66,12 +70,12 @@
     const [f] = await U.pickFiles('.html,.htm,text/html');
     if (!f) return;
     const doc = new DOMParser().parseFromString(await U.readFile(f), 'text/html');
-    const existing = new Set(K.db.all('bookmarks').map((b) => b.url));
+    const existing = new Set(K.db.all('bookmarks').map((b) => urlKey(b.url)));
     let n = 0;
     K.db.batch('Import bookmarks', () => doc.querySelectorAll('a[href]').forEach((a) => {
       const url = a.getAttribute('href');
-      if (!/^(https?|ftp):/i.test(url) || existing.has(url)) return;
-      existing.add(url);
+      if (!/^(https?|ftp):/i.test(url) || existing.has(urlKey(url))) return;
+      existing.add(urlKey(url));
       // folder names become tags
       const tags = UI.parseTags(a.getAttribute('tags') || '');
       let dl = a.closest('dl');
@@ -122,16 +126,25 @@
       el.querySelector('[data-sort]').onchange = (e) => { st.sort = e.target.value; draw(); };
       el.querySelector('[data-add]').onclick = () => create();
       const pst = el.querySelector('[data-paste]');
-      pst.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter' || !pst.value.trim()) return;
-        const v = { url: pst.value.trim(), title: '', description: '', tags: st.tag && st.tag !== '__fav' ? [st.tag] : [], favorite: st.tag === '__fav' };
-        const err = validate(v);
-        if (err) return UI.toast(err, { error: true });
-        const c = clean(v);
-        if (K.db.all('bookmarks').some((b) => b.url === c.url)) return UI.toast('Already bookmarked');
-        K.db.create('bookmarks', Object.assign(c, { visits: 0, lastVisit: 0 }), { label: 'New bookmark' });
-        UI.toast('Saved ' + c.title);
-      });
+      const quickAdd = (raw) => {
+        const lines = String(raw).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+        let added = 0, dup = 0, bad = 0;
+        K.db.batch('Add bookmarks', () => lines.forEach((line) => {
+          const tags = []; let rest = line.replace(/\s#([\w-]+)/g, (_, g) => { tags.push(g.toLowerCase()); return ''; });
+          const m = rest.match(/^(\S+)\s*(.*)$/); if (!m) return;
+          const v = { url: m[1], title: m[2].trim(), description: '', tags: tags.concat(st.tag && st.tag !== '__fav' && !st.tag.startsWith('__') ? [st.tag] : []), favorite: st.tag === '__fav' };
+          if (!/^[a-z][a-z0-9+.-]*:/i.test(v.url) && !/^[^\s/]+\.[a-z]{2,}(?:[/:?#]|$)|^localhost(?::|\/|$)/i.test(v.url)) { bad++; return; }
+          if (validate(v)) { bad++; return; }
+          const c = clean(v);
+          if (known(c.url)) { dup++; return; }
+          K.db.create('bookmarks', Object.assign(c, { visits: 0, lastVisit: 0 }), { label: 'New bookmark' }); added++;
+        }));
+        UI.toast((added ? 'Saved ' + added + ' bookmark' + (added === 1 ? '' : 's') : 'Nothing saved') + (dup ? ' · ' + dup + ' already saved' : '') + (bad ? ' · ' + bad + ' not a valid link' : ''), { error: !added && !!bad });
+        return added;
+      };
+      K.bookmarkTools.quickAdd = quickAdd;
+      pst.addEventListener('keydown', (e) => { if (e.key === 'Enter' && pst.value.trim()) { if (quickAdd(pst.value)) pst.value = ''; } });
+      pst.addEventListener('paste', (e) => { const t = (e.clipboardData || window.clipboardData || { getData: () => '' }).getData('text'); if (/\n/.test(t.trim())) { e.preventDefault(); quickAdd(t); } });
       el.addEventListener('click', (e) => {
         const t = e.target.closest('[data-tag]');
         if (t) { e.preventDefault(); e.stopPropagation(); st.tag = t.dataset.tag; K.shell.render(); return; }
@@ -143,6 +156,8 @@
           { label: 'Export as Excel (.xlsx)', icon: 'download', run: () => K.exp.tableExport('Bookmarks', tableRows(), 'xlsx') },
           { label: 'Export as PDF', icon: 'download', run: () => K.exp.tableExport('Bookmarks', tableRows(), 'pdf') },
           '-',
+          { label: 'Export as CSV', icon: 'download', run: () => U.download('bookmarks.csv', '\ufeff' + U.csvStringify(tableRows()), 'text/csv') },
+          { label: 'Mark all Read later as read', icon: 'check', run: () => { const l = K.db.all('bookmarks').filter((b) => b.readLater); if (!l.length) return UI.toast('Read later is empty'); K.db.batch('Clear read later', () => l.forEach((b) => K.db.update('bookmarks', b.id, { readLater: false, readAt: Date.now() }))); UI.toast(l.length + ' marked as read', { action: { label: 'Undo', run: K.shell.undo } }); } },
           { label: 'Remove duplicate URLs', icon: 'trash', run: dedupe },
           { label: 'Rename or merge a tag…', icon: 'tag', run: renameTag },
           { label: 'Copy shown as Markdown links', icon: 'copy', run: () => K.copyText(mdList(st.shown || [])) },
@@ -158,11 +173,13 @@
         if (m) UI.menu(m, UI.itemMenu('bookmarks', b, [
           { label: b.favorite ? 'Remove favorite' : 'Mark favorite', icon: 'star', run: () => K.db.update('bookmarks', b.id, { favorite: !b.favorite }, { label: 'Favorite' }) },
           { label: b.readLater ? 'Mark as read' : 'Read later', icon: 'book', run: () => K.db.update('bookmarks', b.id, { readLater: !b.readLater, readAt: b.readLater ? Date.now() : null }, { label: 'Read later' }) },
+          { label: 'Copy as Markdown link', icon: 'copy', run: () => K.copyText(mdList([b])) },
           { label: 'Copy URL', icon: 'copy', run: () => navigator.clipboard && navigator.clipboard.writeText(b.url).then(() => UI.toast('Copied'), () => {}) },
           { label: 'Linked items…', icon: 'link', run: () => UI.modal({ title: b.title, body: UI.linksPanel('bookmarks', b.id) }) }
         ]));
       });
     },
+    onKey(e) { if (e.key === '/' && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) { const q = U.$('.view-bookmarks [data-q]'); if (q) { e.preventDefault(); q.focus(); } } },
     commands: [{ title: 'Import browser bookmarks', icon: 'upload', run: importHtml }, { title: 'Export bookmarks', icon: 'download', run: exportHtml },
       { title: 'Export bookmarks as Excel (.xlsx)', icon: 'download', run: () => K.exp.tableExport('Bookmarks', tableRows(), 'xlsx') },
       { title: 'Export bookmarks as PDF', icon: 'download', run: () => K.exp.tableExport('Bookmarks', tableRows(), 'pdf') },

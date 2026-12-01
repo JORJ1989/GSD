@@ -172,16 +172,46 @@
   const quickAdd = (text) => {
     let t = String(text || '').trim();
     if (!t) return null;
-    let start = '', m;
-    if ((m = /\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(t)) || (m = /\b(?:at\s+)?(\d{1,2}):(\d{2})\b/.exec(t))) {
-      let h = +m[1]; const mi = m[2] ? +m[2] : 0;
-      if (m[3]) { if (/pm/i.test(m[3]) && h < 12) h += 12; if (/am/i.test(m[3]) && h === 12) h = 0; }
-      if (h < 24 && mi < 60) { start = U.pad(h) + ':' + U.pad(mi); t = (t.slice(0, m.index) + t.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim(); }
+    let start = '', endT = '', m; const extra = {};
+    const to24 = (h, mi, ap) => { h = +h; mi = mi ? +mi : 0; if (ap) { if (/pm/i.test(ap) && h < 12) h += 12; if (/am/i.test(ap) && h === 12) h = 0; } return h < 24 && mi < 60 ? U.pad(h) + ':' + U.pad(mi) : ''; };
+    const cut = (mm) => { t = (t.slice(0, mm.index) + ' ' + t.slice(mm.index + mm[0].length)).replace(/\s+/g, ' ').trim(); };
+    // @place
+    if ((m = /(?:^|\s)@([^\s#!]+(?:\s[A-Z0-9][^\s#!]*)*)/.exec(t))) { extra.location = m[1].trim(); cut(m); }
+    // every day / week / month / year
+    if ((m = /\bevery\s+(day|week|month|year)\b/i.exec(t))) { extra.repeat = { day: 'daily', week: 'weekly', month: 'monthly', year: 'yearly' }[m[1].toLowerCase()]; cut(m); }
+    // noon / midnight
+    if ((m = /\b(?:at\s+)?(noon|midnight)\b/i.exec(t))) { start = /noon/i.test(m[1]) ? '12:00' : '00:00'; cut(m); }
+    // ranges "2-3:30pm", "14:00-15:30", "9am to 10am"
+    else if ((m = /\b(?:at\s+|from\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-|–|to|until)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(t)) || (m = /\b(?:at\s+|from\s+)?(\d{1,2}):(\d{2})()\s*(?:-|–|to|until)\s*(\d{1,2}):(\d{2})()\b/i.exec(t))) {
+      const ap2 = m[6] || '', ap1 = m[3] || (ap2 && +m[1] <= +m[4] ? ap2 : ap2);
+      let a = to24(m[1], m[2], ap1); const b = to24(m[4], m[5], ap2);
+      if (a && b && !m[3] && ap2 && a > b) a = to24(m[1], m[2], /pm/i.test(ap2) ? 'am' : 'pm');
+      if (a && b) { start = a; endT = b; cut(m); }
     }
+    else if ((m = /\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(t)) || (m = /\b(?:at\s+)?(\d{1,2}):(\d{2})\b/.exec(t))) {
+      const v = to24(m[1], m[2], m[3]); if (v) { start = v; cut(m); }
+    }
+    // "for 90 min" / "for 2h"
+    if ((m = /\bfor\s+(\d+(?:\.\d+)?)\s*(h|hr|hrs|hours?|m|min|mins|minutes?)\b/i.exec(t))) { extra.dur = Math.round(/^h/i.test(m[2]) ? +m[1] * 60 : +m[1]); cut(m); }
     const p = K.parseQuickTask ? K.parseQuickTask(t) : { title: t };
     const date = p.due || U.ymd(st.cursor);
-    const ev = { title: p.title || t || 'Event', date, endDate: date, allDay: !start, start, end: start ? addMin(start, K.pref('calEventDuration')) : '', repeat: 'none', color: K.pref('calDefaultColor') || U.colorList[0], tags: p.tags || [], location: '', notes: '' };
+    const ev = { title: p.title || t || 'Event', date, endDate: date, allDay: !start, start, end: start ? (endT || addMin(start, extra.dur || K.pref('calEventDuration'))) : '', repeat: 'none', color: K.pref('calDefaultColor') || U.colorList[0], tags: p.tags || [], location: '', notes: '' };
+    if (extra.location) ev.location = extra.location;
+    if (extra.repeat) ev.repeat = extra.repeat;
     return K.db.create('events', ev, { label: 'Quick add event' });
+  };
+  const nextEvent = () => {
+    const from = U.ymd(U.addDays(st.cursor, 1)); let best = null;
+    K.occurrences(U.parseYmd(from), U.addDays(U.parseYmd(from), 366)).filter((o) => o.kind === 'event').forEach((o) => { if (!best || o.date < best.date) best = o; });
+    if (!best) return UI.toast('No upcoming events in the next year');
+    st.cursor = U.parseYmd(best.date); K.shell.render();
+  };
+  const removeDupEvents = () => {
+    const seen = new Set(), dup = [];
+    K.db.all('events').sort((a, b) => (a.created || 0) - (b.created || 0)).forEach((e) => { const k = [e.title, e.date, e.start, e.end, e.repeat].join('|').toLowerCase(); if (seen.has(k)) dup.push(e); else seen.add(k); });
+    if (!dup.length) return UI.toast('No duplicate events');
+    K.db.batch('Remove duplicate events', () => dup.forEach((e) => K.db.remove('events', e.id)));
+    UI.toast('Removed ' + dup.length + ' duplicate event' + (dup.length === 1 ? '' : 's'), { action: { label: 'Undo', run: K.shell.undo } });
   };
   const gotoDate = async () => {
     const v = await UI.form({ title: 'Go to date', ok: 'Go', fields: [{ name: 'd', label: 'Date', type: 'date', value: U.ymd(st.cursor) }] });
@@ -313,6 +343,8 @@
         { label: 'Export events as Excel (.xlsx)', icon: 'download', run: () => K.exp.tableExport('Events', tableRows(), 'xlsx') },
         { label: 'Export events as PDF', icon: 'download', run: () => K.exp.tableExport('Events', tableRows(), 'pdf') },
         { label: 'Find a free slot…', icon: 'search', run: findSlot },
+        { label: 'Jump to next event', icon: 'right', kbd: 'E', run: nextEvent },
+        { label: 'Remove duplicate events', icon: 'trash', run: removeDupEvents },
         { label: 'Copy what is shown as text', icon: 'copy', run: copyRange },
         { label: (K.pref('calShowTasks') ? 'Hide' : 'Show') + ' task due dates', icon: 'tasks', run: () => { K.setPref('calShowTasks', !K.pref('calShowTasks')); K.shell.render(); } },
         { label: (K.pref('calShowBirthdays') ? 'Hide' : 'Show') + ' birthdays', icon: 'contacts', run: () => { K.setPref('calShowBirthdays', !K.pref('calShowBirthdays')); K.shell.render(); } },
@@ -482,6 +514,8 @@
       else if (k === 't') { st.cursor = new Date(); K.shell.render(); }
       else if (k === 'm' || k === 'w' || k === 'a' || k === 'd' || k === 'y') { st.view = { m: 'month', w: 'week', a: 'agenda', d: 'day', y: 'year' }[k]; K.shell.render(); }
       else if (k === 'g') { e.preventDefault(); gotoDate(); }
+      else if (k === 'n') { e.preventDefault(); newEvent(); }
+      else if (k === 'e') { e.preventDefault(); nextEvent(); }
       else if (k === 'q') { e.preventDefault(); const q = document.querySelector('[data-quick]'); if (q) q.focus(); }
     },
     commands: [{ title: 'Export calendar (.ics)', icon: 'download', run: exportIcs }, { title: 'Import calendar (.ics)', icon: 'upload', run: importIcs },
@@ -492,6 +526,7 @@
   });
   K.apps.calendar.newEvent = newEvent;
   K.apps.calendar.quickAdd = quickAdd;
+  K.apps.calendar.removeDupEvents = removeDupEvents;
   K.apps.calendar.editEvent = editEvent;
   K.apps.calendar.freeSlots = freeSlots;
   K.apps.calendar.findSlot = findSlot;

@@ -26,6 +26,7 @@
   K.parseQuickTask = (text) => {
     let t = ' ' + text + ' ';
     const out = { tags: [], priority: 0, due: '', projectId: null };
+    t = t.replace(/\s(!{2,3})(?=\s)/, (_, b) => { out.priority = b.length === 3 ? 3 : 2; return ' '; });
     t = t.replace(/\s!(high|hi|3|med|medium|2|low|1)\b/i, (_, p) => { out.priority = /^(high|hi|3)$/i.test(p) ? 3 : /^(med|medium|2)$/i.test(p) ? 2 : 1; return ' '; });
     t = t.replace(/\s#([\w-]+)/g, (_, g) => { out.tags.push(g.toLowerCase()); return ' '; });
     t = t.replace(/\s\+([\w-]+)/g, (m, name) => {
@@ -36,6 +37,16 @@
     const today = new Date();
     t = t.replace(/\s(today|tod)\b/i, () => { out.due = U.ymd(today); return ' '; });
     t = t.replace(/\s(tomorrow|tmr|tom)\b/i, () => { out.due = U.ymd(U.addDays(today, 1)); return ' '; });
+    t = t.replace(/\snext (mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/i, (m, d) => {
+      const idx = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(d.toLowerCase());
+      const monday = U.addDays(today, 8 - (today.getDay() || 7));
+      out.due = U.ymd(U.addDays(monday, (idx || 7) - 1));
+      return ' ';
+    });
+    t = t.replace(/\sin (\d+) weeks?\b/i, (_, n) => { out.due = U.ymd(U.addDays(today, 7 * +n)); return ' '; });
+    t = t.replace(/\sin (\d+) months?\b/i, (_, n) => { const x = new Date(today.getFullYear(), today.getMonth() + +n, 1); x.setDate(Math.min(today.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); out.due = U.ymd(x); return ' '; });
+    t = t.replace(/\s(eom|end of (?:the )?month)\b/i, () => { out.due = U.ymd(new Date(today.getFullYear(), today.getMonth() + 1, 0)); return ' '; });
+    t = t.replace(/\snext month\b/i, () => { const x = new Date(today.getFullYear(), today.getMonth() + 1, 1); x.setDate(Math.min(today.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); out.due = U.ymd(x); return ' '; });
     t = t.replace(/\s(next week)\b/i, () => { out.due = U.ymd(U.addDays(today, 7)); return ' '; });
     t = t.replace(/\s(?:on\s)?(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/i, (m, d) => {
       const idx = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(d.toLowerCase());
@@ -54,7 +65,9 @@
   const addTask = (fields) => K.db.create('tasks', Object.assign({ title: 'New task', status: 'todo', priority: +K.pref('tasksDefaultPriority') || 0, due: defaultDue(), projectId: null, notes: '', subtasks: [], completedAt: null, repeat: 'none' }, fields), { label: 'New task' });
   /* Completing a repeating task schedules the next one (same undo step) */
   const setStatus = (t, status) => K.db.batch(status === 'done' ? 'Complete task' : 'Change status', () => {
-    const r = K.db.update('tasks', t.id, { status, completedAt: status === 'done' ? Date.now() : null }, { label: status === 'done' ? 'Complete task' : 'Change status' });
+    const patch = { status, completedAt: status === 'done' ? Date.now() : null };
+    if (status === 'done' && (t.subtasks || []).some((x) => !x.done)) patch.subtasks = t.subtasks.map((x) => Object.assign({}, x, { done: true }));
+    const r = K.db.update('tasks', t.id, patch, { label: status === 'done' ? 'Complete task' : 'Change status' });
     if (status === 'done' && t.status !== 'done' && t.repeat && t.repeat !== 'none') {
       const nx = addTask({ title: t.title, priority: t.priority, due: nextDue(t.due || U.today(), t.repeat), projectId: t.projectId, notes: t.notes, tags: (t.tags || []).slice(), subtasks: (t.subtasks || []).map((x) => ({ id: U.uid(), text: x.text, done: false })), repeat: t.repeat });
       K.db.update('tasks', t.id, { repeat: 'none' }, { silent: true });
@@ -309,6 +322,10 @@
       if (e.key === 'j' || e.key === 'k') { e.preventDefault(); const n = rows[U.clamp(i + (e.key === 'j' ? 1 : -1), 0, rows.length - 1)]; if (n) location.hash = '#/tasks/' + n.dataset.id; }
       else if (e.key === 'x' && cur) { const t = K.db.get('tasks', cur); if (t) { e.preventDefault(); setStatus(t, t.status === 'done' ? 'todo' : 'done'); } }
       else if (e.key === 'Escape' && cur) location.hash = '#/tasks';
+      else if (cur && /^(Delete|Backspace)$/.test(e.key) && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) { const t = K.db.get('tasks', cur); if (t) { e.preventDefault(); const nx = rows[i + 1] || rows[i - 1]; K.db.remove('tasks', cur); location.hash = nx ? '#/tasks/' + nx.dataset.id : '#/tasks'; UI.toast('Deleted “' + t.title + '”', { action: { label: 'Undo', run: K.shell.undo } }); } }
+      else if (cur && e.key === 'd') { const t = K.db.get('tasks', cur); if (t) { e.preventDefault(); const c = K.db.duplicate ? K.db.duplicate('tasks', cur) : null; if (c) { location.hash = '#/tasks/' + c.id; UI.toast('Duplicated'); } } }
+      else if (cur && /^[0-3]$/.test(e.key)) { const t = K.db.get('tasks', cur); if (t) { e.preventDefault(); K.db.update('tasks', cur, { priority: +e.key }, { label: 'Priority' }); } }
+      else if (cur && (e.key === 't' || e.key === 'm' || e.key === 'w')) { const t = K.db.get('tasks', cur); if (t) { e.preventDefault(); K.db.update('tasks', cur, { due: U.ymd(U.addDays(new Date(), e.key === 't' ? 0 : e.key === 'm' ? 1 : 7)) }, { label: 'Reschedule' }); } }
     },
     commands: [
       { title: 'Export tasks as Excel (.xlsx)', icon: 'download', run: () => K.exp.tableExport('Tasks', tableRows(), 'xlsx') },

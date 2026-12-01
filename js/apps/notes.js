@@ -74,12 +74,26 @@
     src.addEventListener('input', () => { pending = true; later(); drawPrev(); });
     src.addEventListener('blur', commit);
     src.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab') { e.preventDefault(); document.execCommand('insertText', false, '  '); }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const a0 = src.selectionStart, a1 = src.selectionEnd, v0 = src.value;
+        const multi = v0.slice(a0, a1).includes('\n');
+        if (multi || e.shiftKey) {
+          const ls = v0.lastIndexOf('\n', a0 - 1) + 1, le = v0.indexOf('\n', a1) < 0 ? v0.length : v0.indexOf('\n', a1);
+          const block = v0.slice(ls, le).split('\n').map((l) => (e.shiftKey ? l.replace(/^( {1,2}|\t)/, '') : '  ' + l)).join('\n');
+          src.setSelectionRange(ls, le); document.execCommand('insertText', false, block); src.setSelectionRange(ls, ls + block.length);
+        } else document.execCommand('insertText', false, '  ');
+        return;
+      }
       const mod = e.ctrlKey || e.metaKey;
       const wrap = (a, b) => { e.preventDefault(); e.stopPropagation(); const s0 = src.selectionStart, s1 = src.selectionEnd, sel = src.value.slice(s0, s1); document.execCommand('insertText', false, a + sel + b); if (!sel) src.setSelectionRange(s0 + a.length, s0 + a.length); };
       if (mod && !e.shiftKey && e.key.toLowerCase() === 'b') return wrap('**', '**');
       if (mod && !e.shiftKey && e.key.toLowerCase() === 'i') return wrap('_', '_');
       if (mod && !e.shiftKey && e.key.toLowerCase() === 'k') return wrap('[[', ']]');
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'x') return wrap('~~', '~~');
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'e') return wrap('`', '`');
+      if (mod && e.altKey && /^[1-3]$/.test(e.key)) { e.preventDefault(); const p0 = src.selectionStart, ls = src.value.lastIndexOf('\n', p0 - 1) + 1, le = src.value.indexOf('\n', p0) < 0 ? src.value.length : src.value.indexOf('\n', p0); const line = src.value.slice(ls, le).replace(/^#{1,6}\s+/, ''); src.setSelectionRange(ls, le); document.execCommand('insertText', false, '#'.repeat(+e.key) + ' ' + line); return; }
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); const p0 = src.selectionStart, ls = src.value.lastIndexOf('\n', p0 - 1) + 1, le = src.value.indexOf('\n', p0) < 0 ? src.value.length : src.value.indexOf('\n', p0); const line = src.value.slice(ls, le); src.setSelectionRange(le, le); document.execCommand('insertText', false, '\n' + line); return; }
       if (mod && e.key === ';') { e.preventDefault(); document.execCommand('insertText', false, nowStamp()); return; }
       if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
         e.preventDefault(); const v = src.value, a = src.selectionStart, ls = v.lastIndexOf('\n', a - 1) + 1, le = v.indexOf('\n', a) < 0 ? v.length : v.indexOf('\n', a); const line = v.slice(ls, le), col = a - ls;
@@ -100,6 +114,13 @@
         }
       }
     });
+    src.addEventListener('paste', (e) => {
+      const t = ((e.clipboardData || {}).getData ? e.clipboardData.getData('text') : '').trim();
+      const sel = src.value.slice(src.selectionStart, src.selectionEnd);
+      if (sel && !/\n/.test(sel) && /^https?:\/\/\S+$/i.test(t)) { e.preventDefault(); document.execCommand('insertText', false, '[' + sel + '](' + t + ')'); }
+    });
+    const selInfo = () => { const a = src.selectionStart, b = src.selectionEnd; if (a === b) return drawPrev(); const sel = src.value.slice(a, b); cnt.textContent = (sel.match(/\S+/g) || []).length + ' words selected · ' + sel.length + ' chars'; };
+    ['select', 'keyup', 'mouseup'].forEach((ev) => src.addEventListener(ev, () => { if (src.selectionStart !== src.selectionEnd || /selected/.test(cnt.textContent)) selInfo(); }));
     const title = el.querySelector('.title-inp');
     title.addEventListener('input', U.debounce(() => { K.db.update('notes', n.id, { title: title.value }, { silent: true, coalesce: 'title', label: 'Rename' }); ctx.refreshList(); }, 300));
     title.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); src.focus(); } });
@@ -135,6 +156,7 @@
       { label: cur.locked ? 'Unlock note' : 'Lock note (read-only)', icon: 'lock', run: () => K.db.update('notes', n.id, { locked: !cur.locked }, { label: 'Lock note' }) },
       { label: cur.archived ? 'Unarchive' : 'Archive note', icon: 'box', run: () => { K.db.update('notes', n.id, { archived: !cur.archived }, { label: 'Archive note' }); if (!cur.archived && !st2.archived) location.hash = '#/notes'; } },
       { label: 'Insert table of contents', icon: 'list', run: () => { const toc = tocOf(src.value); if (!toc) return UI.toast('Add some # headings first'); src.focus(); src.setSelectionRange(0, 0); document.execCommand('insertText', false, '**Contents**\n\n' + toc + '\n\n'); pending = true; commit(); drawPrev(); } },
+      { label: 'Copy [[wiki link]] to this note', icon: 'link', run: () => K.copyText('[[' + (cur.title || 'Untitled') + ']]') },
       { label: 'Merge into another note…', icon: 'link', run: async () => { const others = K.db.all('notes').filter((x) => x.id !== n.id).sort((a, b) => (a.title || '').localeCompare(b.title || '')); if (!others.length) return UI.toast('No other notes'); const v = await UI.form({ title: 'Merge “' + (cur.title || '') + '” into…', ok: 'Merge', fields: [{ name: 't', label: 'Target note', type: 'select', options: others.map((x) => ({ value: x.id, label: x.title || 'Untitled' })) }] }); if (!v) return; const t = K.db.get('notes', v.t); K.db.batch('Merge notes', () => { K.db.update('notes', t.id, { body: (t.body || '') + '\n\n## ' + (cur.title || 'Merged') + '\n\n' + (cur.body || ''), tags: Array.from(new Set((t.tags || []).concat(cur.tags || []))) }); K.db.remove('notes', n.id); }); location.hash = '#/notes/' + t.id; UI.toast('Merged · Ctrl Z to undo'); } },
       { label: 'Copy as rich text', icon: 'copy', run: async () => { const html = U.sanitizeHtml(K.md.toHtml(cur.body || '')); try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([cur.body || ''], { type: 'text/plain' }) })]); UI.toast('Copied with formatting'); } catch (x) { K.copyText(cur.body || ''); } } },
       '-',
@@ -155,6 +177,12 @@
     return commit;
   }
 
+  const exportAll = () => {
+    const l = K.db.all('notes').filter((x) => !x.archived).sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    if (!l.length) return UI.toast('No notes to export');
+    U.download('notes.md', l.map((x) => '# ' + (x.title || 'Untitled') + (x.tags && x.tags.length ? '\n\nTags: ' + x.tags.map((t) => '#' + t).join(' ') : '') + '\n\n' + (x.body || '')).join('\n\n---\n\n') + '\n', 'text/markdown');
+    UI.toast('Exported ' + l.length + ' notes');
+  };
   const importNotes = async () => {
     const files = await U.pickFiles('.md,.markdown,.txt,text/plain,text/markdown', true);
     let last;
@@ -183,6 +211,7 @@
           const ar = U.h('<button class="icon-btn' + (st2.archived ? ' on' : '') + '" title="' + (st2.archived ? 'Showing archived notes' : 'Show archived notes') + '">' + K.icon('box') + '</button>'); ar.onclick = () => { st2.archived = !st2.archived; K.shell.render(); }; box.appendChild(ar);
           const tp = U.h('<button class="icon-btn" title="New note from template">' + K.icon('copy') + '</button>'); tp.onclick = fromTemplate; box.appendChild(tp);
           const d = U.h('<button class="icon-btn" title="Today\'s note">' + K.icon('calendar') + '</button>'); d.onclick = dailyNote; box.appendChild(d);
+          const xa = U.h('<button class="icon-btn" title="Export all notes as one Markdown file">' + K.icon('download') + '</button>'); xa.onclick = exportAll; box.appendChild(xa);
           const b = U.h('<button class="icon-btn" title="Import .md or .txt">' + K.icon('upload') + '</button>'); b.onclick = importNotes; box.appendChild(b);
         },
         detail: (det, n, ctx) => { cleanup = detail(det, n, ctx); }
@@ -191,6 +220,7 @@
     },
     docTitle: (id) => { const n = K.db.get('notes', id); return n ? n.title || 'Untitled' : ''; },
     commands: [
+      { title: 'Export all notes (Markdown)', icon: 'download', run: exportAll },
       { title: 'Import notes (md, txt)', icon: 'upload', run: importNotes },
       { title: 'New note from template', icon: 'notes', run: () => { K.shell.go('notes'); setTimeout(fromTemplate, 0); } },
       { title: "Open today's note", icon: 'calendar', keywords: 'daily journal', run: () => { K.shell.go('notes'); setTimeout(dailyNote, 0); } },

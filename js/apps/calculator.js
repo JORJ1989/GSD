@@ -4,10 +4,10 @@
   const U = K.util, UI = K.ui, esc = U.esc, F = K.formula;
 
   const UNITS = {
-    Length: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, yd: 0.9144, ft: 0.3048, in: 0.0254, nmi: 1852 },
-    Mass: { kg: 1, g: 0.001, mg: 1e-6, t: 1000, lb: 0.45359237, oz: 0.028349523125, st: 6.35029318 },
-    Volume: { L: 1, mL: 0.001, 'm³': 1000, gal: 3.785411784, qt: 0.946352946, pt: 0.473176473, cup: 0.2365882365, 'fl oz': 0.0295735295625 },
-    Area: { 'm²': 1, 'km²': 1e6, 'cm²': 1e-4, ha: 1e4, acre: 4046.8564224, 'ft²': 0.09290304, 'mi²': 2589988.110336 },
+    Length: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, yd: 0.9144, ft: 0.3048, in: 0.0254, nmi: 1852, ly: 9.4607304725808e15, au: 1.495978707e11, mil: 0.0000254 },
+    Mass: { kg: 1, g: 0.001, mg: 1e-6, t: 1000, lb: 0.45359237, oz: 0.028349523125, st: 6.35029318, ct: 0.0002, 'US ton': 907.18474 },
+    Volume: { L: 1, mL: 0.001, 'm³': 1000, gal: 3.785411784, qt: 0.946352946, pt: 0.473176473, cup: 0.2365882365, 'fl oz': 0.0295735295625, tbsp: 0.01478676478125, tsp: 0.00492892159375, 'imp gal': 4.54609 },
+    Area: { 'm²': 1, 'km²': 1e6, 'cm²': 1e-4, ha: 1e4, acre: 4046.8564224, 'ft²': 0.09290304, 'mi²': 2589988.110336, 'in²': 0.00064516, 'yd²': 0.83612736 },
     Speed: { 'm/s': 1, 'km/h': 1 / 3.6, mph: 0.44704, knot: 0.514444444, 'ft/s': 0.3048 },
     Time: { s: 1, ms: 0.001, min: 60, h: 3600, day: 86400, week: 604800, year: 31557600 },
     Data: { B: 1, KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, KiB: 1024, MiB: 1048576, GiB: 1073741824, bit: 0.125 },
@@ -15,12 +15,14 @@
     Energy: { J: 1, kJ: 1000, cal: 4.184, kcal: 4184, Wh: 3600, kWh: 3.6e6 },
     Pressure: { Pa: 1, kPa: 1000, bar: 1e5, atm: 101325, psi: 6894.757293168, mmHg: 133.322387415 },
     Angle: { '°': 1, rad: 180 / Math.PI, grad: 0.9, turn: 360, arcmin: 1 / 60, arcsec: 1 / 3600 },
+    Power: { W: 1, kW: 1000, MW: 1e6, hp: 745.699872, 'BTU/h': 0.29307107, 'kcal/h': 1.163 },
     Frequency: { Hz: 1, kHz: 1e3, MHz: 1e6, GHz: 1e9, rpm: 1 / 60 }
   };
   const convTemp = (v, a, b) => { const c = a === '°C' ? v : a === '°F' ? (v - 32) * 5 / 9 : v - 273.15; return b === '°C' ? c : b === '°F' ? c * 9 / 5 + 32 : c + 273.15; };
   K.convert = (cat, v, a, b) => (cat === 'Temperature' ? convTemp(v, a, b) : (v * UNITS[cat][a]) / UNITS[cat][b]);
 
-  const st = { tab: 'calc', expr: '', cat: 'Length', mem: 0 };
+  const st = { tab: 'calc', expr: '', cat: (K.db.settings && K.db.settings.calcCat) || 'Length', mem: 0, hi: -1 };
+  if (!UNITS[st.cat]) st.cat = 'Length';
   /* Result display honoring precision and thousands-separator preferences */
   const fmtR = (v) => {
     if (typeof v !== 'number') return F.format(v);
@@ -86,11 +88,16 @@
       else insert(k);
     });
     inp.addEventListener('input', preview);
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); evaluate(); } if (e.key === 'Escape') { inp.value = ''; preview(); } });
-    tape.addEventListener('click', (e) => { const r = e.target.closest('[data-h]'); if (r) { inp.value = hist()[+r.dataset.h].e; inp.focus(); preview(); } });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); evaluate(); } if (e.key === 'Escape') { inp.value = ''; st.hi = -1; preview(); }
+      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && hist().length && (!inp.value || st.hi >= 0)) { e.preventDefault(); st.hi = U.clamp(st.hi + (e.key === 'ArrowUp' ? 1 : -1), -1, hist().length - 1); inp.value = st.hi < 0 ? '' : hist()[st.hi].e; preview(); }
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) st.hi = -1; });
+    tape.addEventListener('click', (e) => { const r = e.target.closest('[data-h]'); if (r) { if (e.shiftKey) insert(String(hist()[+r.dataset.h].r)); else inp.value = hist()[+r.dataset.h].e; inp.focus(); preview(); } });
     el.querySelector('[data-clear]').onclick = () => { K.db.setSetting('calcHistory', []); drawTape(); };
     el.querySelector('[data-hcsv]').onclick = () => U.download('calculator-history.csv', U.csvStringify([['Expression', 'Result']].concat(hist().map((h) => [h.e, h.r]))), 'text/csv');
     el.querySelector('[data-hnote]').onclick = () => { if (!hist().length) return UI.toast('History is empty'); const n = K.db.create('notes', { title: 'Calculations ' + U.today(), body: hist().slice().reverse().map((h) => '- `' + h.e + '` = **' + fmtR(h.r) + '**').join('\n') }, { label: 'Save calculations' }); UI.toast('Saved to note', { action: { label: 'Open', run: () => { location.hash = '#/notes/' + n.id; } } }); };
+    const hb = U.h('<button class="btn sm ghost" title="Copy history as text">' + K.icon('copy') + '</button>');
+    el.querySelector('[data-hcsv]').after(hb);
+    hb.onclick = () => { if (!hist().length) return UI.toast('History is empty'); K.copyText(hist().slice().reverse().map((h) => h.e + ' = ' + fmtR(h.r)).join('\n')); };
     const memv = el.querySelector('[data-memv]');
     el.querySelector('[data-memk]').addEventListener('click', (e) => {
       const b = e.target.closest('[data-m]'); if (!b) return;
@@ -126,8 +133,10 @@
     const all = () => { const v = parseFloat(a.value); el.querySelector('[data-all]').innerHTML = isNaN(v) ? '' : Object.keys(UNITS[st.cat]).filter((u) => u !== ua.value).map((u) => '<b>' + esc(fmt(K.convert(st.cat, v, ua.value, u))) + '</b> ' + esc(u)).join(' · '); };
     a.addEventListener('input', fromA); b.addEventListener('input', fromB);
     ua.addEventListener('change', fromA); ub.addEventListener('change', fromA);
-    el.querySelector('[data-cat]').onchange = (e) => { st.cat = e.target.value; K.shell.render(); };
+    el.querySelector('[data-cat]').onchange = (e) => { st.cat = e.target.value; K.db.setSetting('calcCat', st.cat); K.shell.render(); };
     el.querySelector('[data-swap]').onclick = () => { const x = ua.value; ua.value = ub.value; ub.value = x; fromA(); };
+    const ca = U.h('<button class="btn sm" style="margin-right:6px">' + K.icon('copy') + 'Copy all</button>'); el.querySelector('[data-ccopy]').before(ca);
+    ca.onclick = () => { const v = parseFloat(a.value); if (isNaN(v)) return; K.copyText(Object.keys(UNITS[st.cat]).map((u) => fmt(K.convert(st.cat, v, ua.value, u)) + ' ' + u).join('\n')); };
     el.querySelector('[data-ccopy]').onclick = () => { if (b.value === '') return; K.copyText(a.value + ' ' + ua.value + ' = ' + b.value + ' ' + ub.value); };
     fromA();
   }

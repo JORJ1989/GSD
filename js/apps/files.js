@@ -21,22 +21,36 @@
     if (name === null) return;
     K.db.create('folders', { title: name.trim() || 'New folder', folderId: parent || null }, { label: 'New folder' });
   };
+  /* "report.pdf" -> "report (2).pdf" when the folder already holds that name */
+  const uniqueName = (name, folderId, taken) => {
+    const used = new Set(K.db.all('files').filter((f) => (f.folderId || null) === (folderId || null)).map((f) => f.title.toLowerCase()));
+    (taken || []).forEach((n) => used.add(n.toLowerCase()));
+    if (!used.has(name.toLowerCase())) return name;
+    const dot = name.lastIndexOf('.'), base = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : '';
+    const m = /^(.*) \((\d+)\)$/.exec(base), root = m ? m[1] : base;
+    for (let i = m ? +m[2] + 1 : 2; i < 10000; i++) { const c = root + ' (' + i + ')' + ext; if (!used.has(c.toLowerCase())) return c; }
+    return name;
+  };
   const upload = async (files, folderId) => {
     if (!files.length) return;
-    let ok = 0;
+    let ok = 0; const tooBig = [], failed = [], names = [];
     const maxB = K.pref('filesMaxUploadMB') * 1048576;
+    let i = 0;
     for (const f of files) {
-      if (f.size > maxB) { UI.toast(f.name + ' is larger than ' + K.pref('filesMaxUploadMB') + ' MB (see Preferences)', { error: true, ms: 5000 }); continue; }
+      i++; if (files.length > 3) UI.toast('Uploading ' + i + ' of ' + files.length + '…', { ms: 1200 });
+      if (f.size > maxB) { tooBig.push(f.name); continue; }
       const id = U.uid();
       try {
         await K.db.putBlob(id, f);
-        K.db.create('files', { id, title: f.name, size: f.size, mime: f.type || 'application/octet-stream', folderId: folderId || null, lastModified: f.lastModified || Date.now() }, { label: 'Upload file' });
+        const nm = uniqueName(f.name, folderId, names); names.push(nm);
+        K.db.create('files', { id, title: nm, size: f.size, mime: f.type || 'application/octet-stream', folderId: folderId || null, lastModified: f.lastModified || Date.now() }, { label: 'Upload file' });
         ok++;
       } catch (e) {
-        console.error(e);
-        UI.toast('Could not store ' + f.name + ': ' + (e.message || 'storage full'), { error: true, ms: 5000 });
+        console.error(e); failed.push(f.name + ' (' + (e.message || 'storage full') + ')');
       }
     }
+    if (tooBig.length) UI.toast(tooBig.length === 1 ? tooBig[0] + ' is larger than ' + K.pref('filesMaxUploadMB') + ' MB (see Preferences)' : tooBig.length + ' files are larger than ' + K.pref('filesMaxUploadMB') + ' MB and were skipped', { error: true, ms: 5000 });
+    if (failed.length) UI.toast('Could not store ' + failed.slice(0, 2).join(', ') + (failed.length > 2 ? ' and ' + (failed.length - 2) + ' more' : ''), { error: true, ms: 5000 });
     if (ok) UI.toast('Uploaded ' + ok + ' file' + (ok > 1 ? 's' : ''));
   };
   const download = async (f) => {
@@ -77,7 +91,7 @@
     const id = U.uid();
     await K.db.putBlob(id, b);
     const dot = f.title.lastIndexOf('.');
-    const name = dot > 0 ? f.title.slice(0, dot) + ' (copy)' + f.title.slice(dot) : f.title + ' (copy)';
+    const name = uniqueName(dot > 0 ? f.title.slice(0, dot).replace(/ \(copy\)$/, '') + ' (copy)' + f.title.slice(dot) : f.title.replace(/ \(copy\)$/, '') + ' (copy)', f.folderId);
     K.db.create('files', { id, title: name, size: f.size, mime: f.mime, folderId: f.folderId || null, lastModified: Date.now() }, { label: 'Copy file' });
   };
   const storageReport = () => {
@@ -104,6 +118,12 @@
   const showAllItems = () => K.db.settings.filesShowAll === true;
 
   K.register({
+    onKey(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
+      if (e.key === '/') { const q = U.$('.view-files [data-fq]'); if (q) { e.preventDefault(); q.focus(); } }
+      else if (e.key === 'Delete' && st.sel.size) { const b = U.$('.view-files [data-bdel]'); if (b) { e.preventDefault(); b.click(); } }
+      else if (e.key === 'Escape' && st.sel.size) { const b = U.$('.view-files [data-bclear]'); if (b) b.click(); }
+    },
     key: 'files', title: 'Files', noun: 'Folder', icon: 'files',
     create: () => newFolder(K.shell.route.app === 'files' ? K.shell.route.id : null),
     render(view, r) {
@@ -191,6 +211,7 @@
       el.querySelector('[data-more]').onclick = (e) => UI.menu(e.currentTarget, [
         { label: showAllItems() ? 'Root: show only files and documents' : 'Root: show every unfiled item', icon: 'filter', run: () => { K.db.setSetting('filesShowAll', !showAllItems()); K.shell.render(); } },
         { label: 'Storage by type', icon: 'chart', run: storageReport },
+        { label: 'Export listing as CSV', icon: 'download', run: () => U.download('files.csv', '\ufeff' + U.csvStringify([['Name', 'Kind', 'Size (bytes)', 'Added']].concat(rows.map(({ col, it }) => [K.types[col].title(it), K.types[col].label, it.size || '', it.created ? U.ymd(new Date(it.created)) : '']))), 'text/csv') },
         { label: 'Remove empty folders', icon: 'trash', run: removeEmptyFolders },
         cur ? { label: 'Folder colour…', icon: 'palette', run: async () => { const v = await UI.form({ title: 'Folder colour', ok: 'Save', fields: [{ name: 'c', label: 'Colour', type: 'color', value: K.db.get('folders', cur).color || U.colorList[0] }] }); if (v) K.db.update('folders', cur, { color: v.c }, { label: 'Folder colour' }); } } : null,
         { label: 'Export listing as Excel (.xlsx)', icon: 'download', run: () => K.exp.tableExport('Files', [['Name', 'Kind', 'Size', 'Modified']].concat(rows.map(({ col, it }) => [K.types[col].title(it) || 'Untitled', col === 'files' ? (extOf(it.title).toUpperCase() || 'File') : K.types[col].label, col === 'files' ? U.fmtBytes(it.size || 0) : '', new Date(it.updated).toLocaleString()])), 'xlsx') },
@@ -215,6 +236,7 @@
           { label: 'Open', icon: 'external', run: () => (p.col === 'files' ? preview(it) : (location.hash = K.types[p.col].href(p.id))) },
           p.col === 'files' ? { label: 'Download', icon: 'download', run: () => download(it) } : null,
           p.col === 'files' ? { label: 'Make a copy', icon: 'copy', run: () => copyFile(it) } : null,
+          { label: 'Copy name', icon: 'copy', run: () => K.copyText(K.types[p.col].title(it) || '') },
           { label: it.starred ? 'Unstar' : 'Star', icon: 'star', run: () => K.db.update(p.col, p.id, { starred: !it.starred }, { label: 'Star' }) },
           p.col === 'files' || p.col === 'folders' ? { label: it.desc ? 'Edit description…' : 'Add description…', icon: 'edit', run: async () => { const d = await UI.prompt('Description', it.desc || '', { title: 'Description', ok: 'Save' }); if (d !== null) K.db.update(p.col, p.id, { desc: d.trim() }, { label: 'Description' }); } } : null,
           p.col === 'folders' ? { label: 'Folder colour…', icon: 'palette', run: async () => { const v = await UI.form({ title: 'Folder colour', ok: 'Save', fields: [{ name: 'c', label: 'Colour', type: 'color', value: it.color || U.colorList[0] }] }); if (v) K.db.update('folders', it.id, { color: v.c }, { label: 'Folder colour' }); } } : null,
@@ -252,4 +274,5 @@
     }
   });
   K.apps.files.upload = upload;
+  K.apps.files.uniqueName = uniqueName;
 })();

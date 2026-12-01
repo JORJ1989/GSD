@@ -213,6 +213,19 @@
       if (mod && e.key === ';') { e.preventDefault(); run('date'); }
       if (mod && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFocus(); }
       if (e.key === 'Tab') { e.preventDefault(); document.execCommand(e.shiftKey ? 'outdent' : 'indent'); }
+      if (mod && e.altKey && /^[0-3]$/.test(e.key)) { e.preventDefault(); document.execCommand('formatBlock', false, e.key === '0' ? 'p' : 'h' + e.key); pending = true; commit(); }
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'x') { e.preventDefault(); document.execCommand('strikeThrough'); }
+      if (mod && e.key === '\\') { e.preventDefault(); document.execCommand('removeFormat'); pending = true; }
+    });
+    // typed shortcuts: "-- " becomes an em dash, "-> " an arrow, "(c) " a copyright sign
+    ed.addEventListener('input', (ev) => {
+      if (ev.inputType !== 'insertText' || ev.data !== ' ') return;
+      const s0 = getSelection(); if (!s0.rangeCount || s0.anchorNode.nodeType !== 3) return;
+      const node = s0.anchorNode, off = s0.anchorOffset, before = node.data.slice(0, off);
+      const m = /(--|->|<-|\(c\)|\.\.\.)\s$/.exec(before); if (!m) return;
+      const to = { '--': '—', '->': '→', '<-': '←', '(c)': '©', '...': '…' }[m[1]];
+      const r = document.createRange(); r.setStart(node, off - m[0].length); r.setEnd(node, off); s0.removeAllRanges(); s0.addRange(r);
+      document.execCommand('insertText', false, to + ' ');
     });
 
     // toolbar
@@ -371,6 +384,10 @@
       { label: 'Save version', icon: 'save', run: () => UI.toast(snapshot('Saved by you') === false ? 'No changes since the last version' : 'Version saved') },
       { label: 'Version history…', icon: 'clock', run: verHistory },
       { label: 'Document statistics', icon: 'chart', run: showStats },
+      { label: 'Remove empty paragraphs', icon: 'trash', run: () => { const n = U.$$('p,div', ed).filter((x) => !x.textContent.trim() && !x.querySelector('img,table,hr,iframe,canvas') && x.parentElement === ed).length; if (!n) return UI.toast('No empty paragraphs'); U.$$('p,div', ed).filter((x) => !x.textContent.trim() && !x.querySelector('img,table,hr,iframe,canvas') && x.parentElement === ed).forEach((x) => x.remove()); pending = true; commit(); UI.toast('Removed ' + n + ' empty paragraph' + (n === 1 ? '' : 's')); } },
+      { label: 'Curly quotes for the whole document', icon: 'edit', run: () => { let n = 0; const w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT); const nodes = []; while (w.nextNode()) { if (!w.currentNode.parentElement.closest('pre,code')) nodes.push(w.currentNode); } nodes.forEach((t) => { const v = t.data.replace(/(^|[\s([{—–-])"/g, '$1“').replace(/"/g, '”').replace(/(^|[\s([{—–-])'/g, '$1‘').replace(/'/g, '’'); if (v !== t.data) { n++; t.data = v; } }); if (!n) return UI.toast('No straight quotes found'); pending = true; commit(); UI.toast('Quotes updated'); } },
+      { label: 'Copy as plain text', icon: 'copy', run: () => K.copyText((ed.innerText || '').trim()) },
+      { label: 'Word count of selection / document', icon: 'chart', run: () => { const sel = String(getSelection()); const t = sel.trim() && ed.contains(getSelection().anchorNode) ? sel : ed.innerText || ''; const w = (t.match(/\S+/g) || []).length; UI.toast((sel.trim() ? 'Selection: ' : 'Document: ') + w + ' word' + (w === 1 ? '' : 's') + ' · ' + t.length + ' characters · ' + Math.max(1, Math.round(w / 220)) + ' min read'); } },
       { label: 'Set word goal…', icon: 'target', run: async () => { const g = await UI.prompt('Word goal (0 to clear)', String(K.db.get('docs', d.id).goal || 1000), { title: 'Word goal', ok: 'Set' }); if (g === null) return; K.db.update('docs', d.id, { goal: Math.max(0, parseInt(g, 10) || 0) || null }, { silent: true, label: 'Word goal' }); updCount(); } },
       { label: 'Save as template…', icon: 'copy', run: async () => { commit(); const n = await UI.prompt('Template name', K.db.get('docs', d.id).title, { title: 'Save as template', ok: 'Save' }); if (!n) return; K.db.setSetting('docTemplates', (K.db.settings.docTemplates || []).filter((t) => t.name !== n).concat({ name: n, html: K.db.get('docs', d.id).html })); UI.toast('Template “' + n + '” saved'); } },
       { label: 'Copy as Markdown', icon: 'copy', run: () => { commit(); const x = K.db.get('docs', d.id); K.copyText('# ' + x.title + '\n\n' + K.md.fromHtml(x.html)); } },

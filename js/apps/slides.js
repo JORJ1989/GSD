@@ -267,6 +267,11 @@
       if (to !== dragFrom) { const [s] = deck.slides.splice(dragFrom, 1); deck.slides.splice(to, 0, s); idx = to; save('Move slide'); drawAll(); }
       dragFrom = null;
     });
+    el.addEventListener('keydown', (e) => {
+      if (/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') || e.ctrlKey || e.metaKey) return;
+      if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); const j = idx + (e.key === 'ArrowUp' ? -1 : 1); if (j < 0 || j >= deck.slides.length) return; const [sl] = deck.slides.splice(idx, 1); deck.slides.splice(j, 0, sl); idx = j; save('Move slide'); drawAll(); }
+      else if (!e.altKey && (e.key === 'PageDown' || e.key === 'PageUp')) { e.preventDefault(); idx = U.clamp(idx + (e.key === 'PageDown' ? 1 : -1), 0, deck.slides.length - 1); drawAll(); }
+    });
     el.addEventListener('keydown', (e) => { if (e.altKey && e.key === 'Enter') { e.preventDefault(); addSlide(K.pref('slidesLayout')); } });
     const addSlide = (layout) => { deck.slides.splice(idx + 1, 0, newSlide(layout)); idx++; save('Add slide'); drawAll(); };
     el.querySelector('[data-add]').onclick = (e) => UI.menu(e.currentTarget, LAYOUTS.map((l) => ({ label: l.label, icon: 'slides', run: () => addSlide(l.value) })));
@@ -287,6 +292,12 @@
         if (!n) return UI.toast('No matches for "' + v.f + '"');
         save('Replace in slides'); drawAll(); UI.toast('Replaced ' + n + ' match' + (n === 1 ? '' : 'es'));
       } },
+      { label: 'Insert agenda slide from titles', icon: 'list', run: () => { const l = K.slidesTools.agenda(deck); if (!l) return UI.toast('Add titles to your slides first'); deck.slides.splice(Math.min(1, deck.slides.length), 0, l); idx = Math.min(1, deck.slides.length - 1); save('Add agenda'); drawAll(); } },
+      { label: 'Delete empty slides', icon: 'trash', run: () => { const n = K.slidesTools.emptyIds(deck).length; if (!n) return UI.toast('No empty slides'); deck.slides = deck.slides.filter((x) => !K.slidesTools.emptyIds(deck).includes(x.id)); if (!deck.slides.length) deck.slides.push(newSlide('title')); idx = Math.min(idx, deck.slides.length - 1); save('Delete empty slides'); drawAll(); UI.toast('Deleted ' + n + ' empty slide' + (n === 1 ? '' : 's'), { action: { label: 'Undo', run: () => K.shell.undo() } }); } },
+      { label: 'Apply this slide’s background to all', icon: 'palette', run: () => { const bg = deck.slides[idx].bg || ''; deck.slides.forEach((x) => { if (bg) x.bg = bg; else delete x.bg; }); save('Background for all slides'); drawAll(); UI.toast('Background applied to ' + deck.slides.length + ' slides'); } },
+      { label: 'Estimate talk time from notes', icon: 'clock', run: () => { const t = K.slidesTools.talkMinutes(deck); UI.toast(t.words ? 'About ' + t.minutes + ' min of speaker notes (' + t.words + ' words at 130 words a minute)' : 'No speaker notes to time yet'); } },
+      { label: 'Set talk length from notes', icon: 'clock', run: () => { const t = K.slidesTools.talkMinutes(deck); if (!t.words) return UI.toast('No speaker notes to time yet'); deck.minutes = t.minutes; save('Talk length'); drawInsp(); UI.toast('Talk length set to ' + t.minutes + ' min'); } },
+      { label: 'Check the deck for problems', icon: 'check', run: () => { const r = K.slidesTools.audit(deck); UI.modal({ title: 'Deck check', body: r.length ? '<ul>' + r.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p>No problems found.</p>' }); } },
       { label: 'Show all hidden slides', icon: 'eye', run: () => { const n = deck.slides.filter((x) => x.hidden).length; if (!n) return UI.toast('No hidden slides'); deck.slides.forEach((x) => delete x.hidden); save('Show slides'); drawAll(); UI.toast(n + ' slide' + (n === 1 ? '' : 's') + ' shown'); } }
     ]));
     const ro = window.ResizeObserver ? new ResizeObserver(scaleAll) : null;
@@ -296,6 +307,12 @@
     return () => { if (ro) ro.disconnect(); K.apps.slides._presentCurrent = null; };
   }
 
+  K.slidesTools = {
+    emptyIds: (deck) => deck.slides.filter((x) => !(x.title || '').trim() && !(x.body || '').trim() && !(x.body2 || '').trim() && !(x.notes || '').trim() && x.layout !== 'blank' || (x.layout === 'blank' && !(x.title || '').trim() && !(x.body || '').trim())).map((x) => x.id),
+    agenda: (deck) => { const titles = deck.slides.filter((x) => !x.hidden && x.layout !== 'title' && (x.title || '').trim() && !/^agenda$/i.test(x.title.trim())).map((x) => x.title.trim()); if (!titles.length) return null; return { id: U.uid(), layout: 'content', title: 'Agenda', body: titles.slice(0, 8).map((t) => '- ' + t).join('\n'), body2: '', notes: '' }; },
+    talkMinutes: (deck) => { const words = deck.slides.reduce((a, x) => a + ((x.notes || '').match(/\S+/g) || []).length, 0); return { words, minutes: words ? Math.max(1, Math.round(words / 130)) : 0 }; },
+    audit: (deck) => { const out = []; deck.slides.forEach((x, i) => { const n = i + 1; if (!(x.title || '').trim() && x.layout !== 'blank') out.push('Slide ' + n + ' has no title'); if (((x.body || '').match(/\S+/g) || []).length > 90) out.push('Slide ' + n + ' has more than 90 words — consider splitting it'); if (/^(slide title|first point|click to add)/i.test((x.title || '').trim())) out.push('Slide ' + n + ' still has placeholder text'); }); const nn = deck.slides.filter((x) => !(x.notes || '').trim()).length; if (nn === deck.slides.length && deck.slides.length > 3) out.push('No slide has speaker notes'); if (deck.slides.every((x) => x.hidden)) out.push('Every slide is hidden'); return out; }
+  };
   K.register({
     key: 'slides', title: 'Slides', noun: 'Presentation', icon: 'slides', create,
     render(view, r) {

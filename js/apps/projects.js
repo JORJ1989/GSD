@@ -14,6 +14,8 @@
 
   const st = { status: '', sort: 'due' };
   const PRIO = [{ value: '', label: 'None' }, { value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }];
+  K.projectBudget = (p) => { const b = +p.budget || 0, sp = +p.spent || 0; if (!b) return null; return { budget: b, spent: sp, left: b - sp, pct: Math.round((sp / b) * 100), over: sp > b }; };
+  const overdueOf = (pid) => K.db.all('tasks').filter((t) => t.projectId === pid && t.status !== 'done' && t.due && t.due < U.today());
   const money = (v) => (K.rec ? K.rec.money(v) : String(v));
   const nextMs = (p) => (p.milestones || []).filter((m) => !m.done && m.date).sort((a, b) => a.date.localeCompare(b.date))[0];
   const estLeft = (pid) => K.db.all('tasks').filter((t) => t.projectId === pid && t.status !== 'done').reduce((a, t) => a + (+t.estimate || 0), 0);
@@ -63,6 +65,10 @@
     location.hash = '#/projects/' + np.id;
   };
 
+  const exportAllCsv = () => {
+    const rows = [['Title', 'Status', 'Start', 'Due', 'Owner', 'Priority', 'Budget', 'Spent', 'Tasks done', 'Tasks total', 'Health']].concat(K.db.all('projects').sort((a, b) => (a.title || '').localeCompare(b.title || '')).map((p) => { const pr = K.projectProgress(p.id); return [p.title, p.status, p.start || '', p.due || '', p.owner || '', p.priority || '', p.budget || '', p.spent || '', pr.done, pr.total, K.projectHealth(p).label]; }));
+    U.download('projects.csv', '\ufeff' + U.csvStringify(rows), 'text/csv');
+  };
   const create = () => {
     const p = K.db.create('projects', { title: 'New project', description: '', status: K.pref('projDefaultStatus'), start: U.today(), due: U.ymd(U.addDays(new Date(), 30)), color: U.colorList[0], milestones: [] }, { label: 'New project' });
     location.hash = '#/projects/' + p.id;
@@ -110,7 +116,8 @@
         <div class="card"><div class="card-head"><h3>Overview</h3></div><div class="card-body">
           <div style="display:flex;justify-content:space-between;margin-bottom:6px;gap:8px;flex-wrap:wrap"><b>${prog.pct}% complete</b><span class="health ${K.projectHealth(p).cls}">${esc(K.projectHealth(p).label)}</span><span class="muted sm">${prog.done} of ${prog.total} tasks</span></div>
           <div class="progress" style="margin-bottom:8px"><i style="width:${prog.pct}%;background:${esc(p.color)}"></i></div>
-          <div class="muted sm proj-stats" style="margin-bottom:12px;display:flex;gap:12px;flex-wrap:wrap"><span>✓ ${doneWeek(id)} done in 7 days</span>${estLeft(id) ? '<span>⏱ ' + (Math.round(estLeft(id) / 6) / 10) + ' h of work left</span>' : ''}${nextMs(p) ? '<span>★ Next: ' + esc(nextMs(p).title) + ' ' + esc(U.relDay(nextMs(p).date)) + '</span>' : ''}${+p.budget ? '<span class="' + ((+p.spent || 0) > +p.budget ? 'late' : '') + '">' + money(+p.spent || 0) + ' of ' + money(p.budget) + ' budget (' + Math.round(((+p.spent || 0) / +p.budget) * 100) + '%)</span>' : ''}</div>
+          <div class="muted sm" data-budget style="margin-bottom:8px"></div>
+          <div class="muted sm proj-stats" style="margin-bottom:12px;display:flex;gap:12px;flex-wrap:wrap"><span>✓ ${doneWeek(id)} done in 7 days</span>${overdueOf(id).length ? '<span style="color:var(--danger)">' + overdueOf(id).length + ' overdue</span>' : ''}${estLeft(id) ? '<span>⏱ ' + (Math.round(estLeft(id) / 6) / 10) + ' h of work left</span>' : ''}${nextMs(p) ? '<span>★ Next: ' + esc(nextMs(p).title) + ' ' + esc(U.relDay(nextMs(p).date)) + '</span>' : ''}${+p.budget ? '<span class="' + ((+p.spent || 0) > +p.budget ? 'late' : '') + '">' + money(+p.spent || 0) + ' of ' + money(p.budget) + ' budget (' + Math.round(((+p.spent || 0) / +p.budget) * 100) + '%)</span>' : ''}</div>
           <div class="form-grid">
             ${UI.fieldHtml({ name: 'start', label: 'Start', type: 'date', value: p.start })}
             ${UI.fieldHtml({ name: 'due', label: 'Due' + (late ? ' (overdue)' : ''), type: 'date', value: p.due })}
@@ -139,6 +146,8 @@
     el.querySelector('.proj-grid').appendChild(Object.assign(UI.linksPanel('projects', id), { className: 'links-panel card span2' }));
     UI.bindSwatches(el);
     const upd = (patch, label, silent = false, coalesce) => K.db.update('projects', id, patch, { label, silent, coalesce });
+    const drawBudget = () => { const b = K.projectBudget(P()), box = el.querySelector('[data-budget]'); if (!b) { box.textContent = ''; return; } box.innerHTML = '<span style="' + (b.over ? 'color:var(--danger);font-weight:600' : b.pct >= 85 ? 'color:var(--warn,#b45309);font-weight:600' : '') + '">' + (b.over ? 'Over budget by ' + money(-b.left) : money(b.left) + ' left') + '</span> · ' + b.pct + '% of ' + money(b.budget) + ' spent'; };
+    drawBudget();
     const title = el.querySelector('.title-inp');
     title.addEventListener('input', U.debounce(() => { upd({ title: title.value }, 'Rename', true, 'title'); ctx.refreshList(); }, 300));
     el.querySelector('[data-k=status]').onchange = async (e) => {
@@ -151,12 +160,13 @@
       }
       upd({ status: v }, 'Project status', true); ctx.refreshList();
     };
-    el.querySelector('[name=start]').onchange = (e) => upd({ start: e.target.value }, 'Start date');
-    el.querySelector('[name=due]').onchange = (e) => upd({ due: e.target.value }, 'Due date');
+    const dateOrder = () => { const x = P(); if (x.start && x.due && x.due < x.start) UI.toast('Due date is before the start date', { error: true }); };
+    el.querySelector('[name=start]').onchange = (e) => { upd({ start: e.target.value }, 'Start date'); dateOrder(); };
+    el.querySelector('[name=due]').onchange = (e) => { upd({ due: e.target.value }, 'Due date'); dateOrder(); };
     el.querySelector('[name=owner]').onchange = (e) => upd({ owner: e.target.value }, 'Owner');
     el.querySelector('[name=priority]').onchange = (e) => upd({ priority: e.target.value }, 'Priority');
-    el.querySelector('[name=budget]').onchange = (e) => upd({ budget: e.target.value === '' ? '' : +e.target.value }, 'Budget');
-    el.querySelector('[name=spent]').onchange = (e) => upd({ spent: e.target.value === '' ? '' : +e.target.value }, 'Spent');
+    el.querySelector('[name=budget]').onchange = (e) => { upd({ budget: e.target.value === '' ? '' : +e.target.value }, 'Budget'); drawBudget(); }
+    el.querySelector('[name=spent]').onchange = (e) => { upd({ spent: e.target.value === '' ? '' : +e.target.value }, 'Spent'); drawBudget(); }
     const postUpd = () => { const i = el.querySelector('[data-upd]'); if (!i.value.trim()) return i.focus(); upd({ updates: (P().updates || []).concat({ date: U.today(), text: i.value.trim() }) }, 'Status update'); };
     el.querySelector('[data-updpost]').onclick = postUpd;
     el.querySelector('[data-upd]').addEventListener('keydown', (e) => { if (e.key === 'Enter') postUpd(); });
@@ -207,6 +217,10 @@
       { label: 'Schedule meeting for project', icon: 'calendar', run: async () => { const before = new Set(K.db.all('events').map((x) => x.id)); await K.apps.calendar.newEvent(U.today(), 10); const ne = K.db.all('events').find((x) => !before.has(x.id)); if (ne) { K.db.link('projects:' + id, 'events:' + ne.id); UI.toast('Event linked to project'); } } },
       { label: 'Duplicate with tasks', icon: 'copy', run: () => duplicateWithTasks(id) },
       { label: 'Shift all dates…', icon: 'calendar', run: () => shiftDates(id) },
+      { label: 'Move overdue tasks to today', icon: 'calendar', run: () => { const od = overdueOf(id); if (!od.length) return UI.toast('No overdue tasks'); K.db.batch('Reschedule overdue', () => od.forEach((t) => K.db.update('tasks', t.id, { due: U.today() }))); UI.toast('Moved ' + od.length + ' task' + (od.length === 1 ? '' : 's') + ' to today', { action: { label: 'Undo', run: K.shell.undo } }); } },
+      { label: 'Mark all milestones done', icon: 'check', run: () => { const x = P(); if (!(x.milestones || []).some((m) => !m.done)) return UI.toast('All milestones are already done'); upd({ milestones: x.milestones.map((m) => Object.assign({}, m, { done: true })) }, 'Complete milestones'); } },
+      { label: 'Remove the latest status update', icon: 'trash', run: () => { const x = P(); if (!(x.updates || []).length) return UI.toast('No status updates'); upd({ updates: x.updates.slice(0, -1) }, 'Remove update'); UI.toast('Removed', { action: { label: 'Undo', run: K.shell.undo } }); } },
+      { label: 'Copy tasks as Markdown checklist', icon: 'copy', run: () => { const l = K.db.all('tasks').filter((t) => t.projectId === id).sort((a, b) => (a.status === 'done') - (b.status === 'done') || (a.due || '9999').localeCompare(b.due || '9999')); if (!l.length) return UI.toast('No tasks'); K.copyText(l.map((t) => '- [' + (t.status === 'done' ? 'x' : ' ') + '] ' + t.title + (t.due ? ' (due ' + t.due + ')' : '')).join('\n')); } },
       { label: 'Copy status report', icon: 'copy', run: () => K.copyText(statusReport(id)) },
       { label: 'Export summary as Word (.docx)', icon: 'download', run: () => K.exp.mdExport(P().title, summaryMd(id), 'docx') },
       { label: 'Export summary as PDF', icon: 'download', run: () => K.exp.mdExport(P().title, summaryMd(id), 'pdf') },
@@ -222,6 +236,7 @@
     key: 'projects', title: 'Projects', noun: 'Project', icon: 'projects', create,
     docTitle: (id) => { const x = K.db.get('projects', id); return x ? x.title || 'Untitled' : ''; },
     commands: [
+      { title: 'Export all projects (CSV)', icon: 'download', run: exportAllCsv },
       { title: 'New project from template', icon: 'projects', run: () => { K.shell.go('projects'); setTimeout(fromTemplate, 0); } },
       { title: 'Export project summary as Word (.docx)', icon: 'download', when: () => K.shell.route.app === 'projects' && K.db.get('projects', K.shell.route.id), run: () => K.exp.mdExport(K.db.get('projects', K.shell.route.id).title, summaryMd(K.shell.route.id), 'docx') },
       { title: 'Export project summary as PDF', icon: 'download', when: () => K.shell.route.app === 'projects' && K.db.get('projects', K.shell.route.id), run: () => K.exp.mdExport(K.db.get('projects', K.shell.route.id).title, summaryMd(K.shell.route.id), 'pdf') }

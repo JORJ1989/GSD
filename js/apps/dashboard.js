@@ -32,7 +32,8 @@
       b.innerHTML = '<textarea class="inp" rows="6" placeholder="Jot something down…" data-sp style="height:100%;min-height:140px"></textarea><div class="btn-row" style="margin-top:8px"><button class="btn sm" data-save>' + K.icon('notes') + 'Save as note</button><span class="muted sm" style="align-self:center">Autosaved</span></div>';
       const ta = b.querySelector('[data-sp]');
       ta.value = K.db.settings.scratch || '';
-      ta.addEventListener('input', U.debounce(() => K.db.setSetting('scratch', ta.value), 300));
+      const wc = U.h('<div class="muted sm" data-wc></div>'); ta.after(wc); const cnt = () => { const w = (ta.value.match(/\S+/g) || []).length; wc.textContent = w + ' word' + (w === 1 ? '' : 's'); }; cnt();
+      ta.addEventListener('input', U.debounce(() => { K.db.setSetting('scratch', ta.value); cnt(); }, 300));
       b.querySelector('[data-save]').onclick = () => { if (!ta.value.trim()) return; const first = ta.value.trim().split('\n')[0].slice(0, 60); K.db.create('notes', { title: first, body: ta.value }, { label: 'Save scratchpad' }); ta.value = ''; K.db.setSetting('scratch', ''); UI.toast('Saved to Notes'); };
     } },
     pinned: { title: 'Pinned', render: (b) => {
@@ -74,7 +75,7 @@
       b.innerHTML = list.length ? '<div class="row-list">' + list.slice(0, 8).map((o) => '<a href="#/contacts/' + o.contact.id + '">' + K.avatar(o.contact) + '<span class="t">' + esc(o.contact.title) + (o.age ? ' <span class="muted sm">' + o.age + '</span>' : '') + '</span><em>' + esc(U.relDay(o.date)) + '</em></a>').join('') + '</div>' : '<div class="muted sm">No birthdays in the next 60 days.</div>';
     } },
     focus: { title: 'Focus timer', link: '#/tools/pomodoro', render: (b) => {
-      const fs = K.focusTimer || (K.focusTimer = { end: 0, len: 25, left: 25 * 60 });
+      const fs = K.focusTimer || (K.focusTimer = (() => { const l = +K.db.settings.focusLen || 25; return { end: 0, len: l, left: l * 60 }; })());
       b.innerHTML = '<div class="clock-big" data-ft>25:00</div><div class="btn-row" style="margin-top:10px"><button class="btn sm primary" data-fs>Start</button><button class="btn sm" data-fr>Reset</button><select class="inp sm" data-fl style="width:auto"><option>5</option><option>15</option><option selected>25</option><option>45</option><option>60</option></select></div>';
       const disp = b.querySelector('[data-ft]'), sb = b.querySelector('[data-fs]');
       b.querySelector('[data-fl]').value = String(fs.len);
@@ -86,7 +87,7 @@
       };
       sb.onclick = () => { if (fs.end) { fs.left = Math.max(0, Math.round((fs.end - Date.now()) / 1000)); fs.end = 0; } else fs.end = Date.now() + fs.left * 1000; paint(); };
       b.querySelector('[data-fr]').onclick = () => { fs.end = 0; fs.left = fs.len * 60; paint(); };
-      b.querySelector('[data-fl]').onchange = (e) => { fs.len = +e.target.value; fs.end = 0; fs.left = fs.len * 60; paint(); };
+      b.querySelector('[data-fl]').onchange = (e) => { fs.len = +e.target.value; K.db.setSetting('focusLen', fs.len); fs.end = 0; fs.left = fs.len * 60; paint(); };
       paint();
       return setInterval(paint, 1000);
     } },
@@ -142,6 +143,20 @@
         }
       });
     } },
+    upnext: { title: 'Up next', link: '#/calendar', render: (b) => {
+      const now = Date.now(); let nx = null;
+      K.occurrences(new Date(), U.addDays(new Date(), 14)).filter((o) => o.kind === 'event' && o.ev).forEach((o) => { const st0 = new Date(o.date + 'T' + ((o.ev.start && !o.ev.allDay) ? o.ev.start : '23:59')).getTime(); if (st0 >= now && (!nx || st0 < nx.t)) nx = { t: st0, o }; });
+      if (!nx) { b.innerHTML = '<div class="muted sm">Nothing scheduled in the next 14 days.</div>'; return; }
+      const mins = Math.round((nx.t - now) / 60000);
+      const rel = mins < 60 ? 'in ' + mins + ' min' : mins < 1440 ? 'in ' + Math.round(mins / 60) + ' h' : U.relDay(nx.o.date);
+      b.innerHTML = '<a href="#/calendar/' + nx.o.ev.id + '" style="display:block;color:var(--text)"><div class="big-num">' + esc(rel) + '</div><div>' + esc(nx.o.ev.title) + '</div><div class="muted sm">' + esc(U.fmtDay(nx.o.date)) + (nx.o.ev.start && !nx.o.ev.allDay ? ' · ' + esc(nx.o.ev.start) : '') + '</div></a>';
+    } },
+    streak: { title: 'Streak', link: '#/tasks', render: (b) => {
+      const days = new Set(K.db.all('tasks').filter((t) => t.completedAt).map((t) => U.ymd(new Date(t.completedAt))));
+      let n = 0, d = new Date(); if (!days.has(U.ymd(d))) d = U.addDays(d, -1);
+      while (days.has(U.ymd(d))) { n++; d = U.addDays(d, -1); }
+      b.innerHTML = '<div class="big-num">' + n + '</div><div class="muted sm">' + (n === 1 ? 'day' : 'days') + ' in a row with a task completed' + (days.has(U.today()) ? '' : n ? ' — finish one today to keep it' : '') + '</div>';
+    } },
     resurface: { title: 'Resurface', link: '#/notes', render: (b) => {
       const pool = K.db.all('notes').filter((n) => !n.archived && (n.body || '').trim());
       if (!pool.length) { b.innerHTML = '<div class="muted sm">Older notes will resurface here.</div>'; return; }
@@ -156,6 +171,12 @@
 
   K.register({
     key: 'dashboard', title: 'Dashboard', icon: 'dashboard',
+    onKey(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
+      const editing = K.shell.route.q && K.shell.route.q.get('edit') === '1';
+      if (e.key === 'e') { e.preventDefault(); location.hash = editing ? '#/dashboard' : '#/dashboard?edit=1'; }
+      else if (e.key === 'Escape' && editing) location.hash = '#/dashboard';
+    },
     render(view, r) {
       const ws = K.shell.ws();
       const editing = r.q.get('edit') === '1';
@@ -194,6 +215,8 @@
         const open = K.db.all('tasks').filter((x) => x.status !== 'done' && x.due);
         const od = open.filter((x) => x.due < t), td = open.filter((x) => x.due === t);
         lines.push('## Due today'); lines.push(...(td.length ? td.map((x) => '- [ ] ' + x.title) : ['- Nothing due'])); lines.push('');
+        const doing = K.db.all('tasks').filter((x) => x.status === 'doing'); if (doing.length) { lines.push('## In progress'); lines.push(...doing.map((x) => '- ' + x.title)); lines.push(''); }
+        const hi = open.filter((x) => (x.priority || 0) === 3 && x.due > t); if (hi.length) { lines.push('## High priority coming up'); lines.push(...hi.slice(0, 5).map((x) => '- ' + x.title + ' (' + x.due + ')')); lines.push(''); }
         if (od.length) { lines.push('## Overdue'); lines.push(...od.map((x) => '- [ ] ' + x.title + ' (' + x.due + ')')); lines.push(''); }
         return lines.join('\n');
       };
