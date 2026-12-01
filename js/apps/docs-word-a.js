@@ -60,7 +60,9 @@
     const m = l.margins || MARGINS.Normal;
     const css = [];
     if (l.size || l.orient || l.margins) css.push('.doc-editor[data-wl]{box-sizing:border-box;max-width:' + pw + 'px;margin-left:auto;margin-right:auto;padding:' + m[0] + 'px ' + m[1] + 'px ' + m[2] + 'px ' + (m[3] + (l.gutter || 0)) + 'px}');
-    if (l.cols > 1) css.push('.doc-editor[data-wl]{column-count:' + l.cols + ';column-gap:' + (l.colGap || 36) + 'px' + (l.colRule ? ';column-rule:1px solid #999' : '') + '}');
+    /* never let columns get narrower than about 120px: tiny multi-column boxes make the browser lay out for minutes */
+    const usable = pw - m[1] - m[3] - (l.gutter || 0), gap = l.colGap || 36, cols = Math.max(1, Math.min(l.cols | 0, Math.floor((usable + gap) / (120 + gap))));
+    if (cols > 1) css.push('.doc-editor[data-wl]{column-count:' + cols + ';column-gap:' + gap + 'px' + (l.colRule ? ';column-rule:1px solid #999' : '') + '}');
     if (l.hyphens) css.push('.doc-editor[data-wl]{hyphens:auto;-webkit-hyphens:auto}');
     if (l.justify) css.push('.doc-editor[data-wl] p{text-align:justify}');
     if (l.pageColor) css.push('.doc-editor[data-wl]{background:' + l.pageColor + '}');

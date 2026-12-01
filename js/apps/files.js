@@ -120,8 +120,7 @@
   K.register({
     onKey(e) {
       if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
-      if (e.key === '/') { const q = U.$('.view-files [data-fq]'); if (q) { e.preventDefault(); q.focus(); } }
-      else if (e.key === 'Delete' && st.sel.size) { const b = U.$('.view-files [data-bdel]'); if (b) { e.preventDefault(); b.click(); } }
+      if (e.key === 'Delete' && st.sel.size) { const b = U.$('.view-files [data-bdel]'); if (b) { e.preventDefault(); b.click(); } }
       else if (e.key === 'Escape' && st.sel.size) { const b = U.$('.view-files [data-bclear]'); if (b) b.click(); }
     },
     key: 'files', title: 'Files', noun: 'Folder', icon: 'files',

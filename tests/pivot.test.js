@@ -63,13 +63,13 @@ const ok = (n, c, extra = '') => console.log((c ? 'PASS ' : 'FAIL ') + n + (extr
   await page.waitForTimeout(900);
   ok('pivot: the Sheets toolbar has a pivot button', await page.evaluate(() => !!document.querySelector('[data-pivot]')));
   await page.click('[data-pivot]'); await page.waitForTimeout(200);
-  const items = await page.evaluate(() => Array.from(document.querySelectorAll('#overlay-root button, #overlay-root [role=menuitem], #overlay-root .menu-item')).map((x) => x.textContent.trim()));
+  const items = await page.evaluate(() => Array.from(document.querySelectorAll('#overlay-root button, #overlay-root [role=menuitem], #overlay-root .menu-item, .menu button, .menu [role=menuitem], .menu .menu-item, .menu > *')).map((x) => x.textContent.trim()));
   ok('pivot: the menu offers a new pivot and a quick pivot', items.some((t) => /New pivot table/.test(t)) && items.some((t) => /Quick pivot/.test(t)), items.join(' | '));
-  await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#overlay-root button, #overlay-root [role=menuitem], #overlay-root .menu-item')).find((x) => /New pivot table/.test(x.textContent)); b.click(); });
+  await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#overlay-root button, #overlay-root [role=menuitem], #overlay-root .menu-item, .menu button, .menu [role=menuitem], .menu .menu-item, .menu > *')).find((x) => /New pivot table/.test(x.textContent)); b.click(); });
   await page.waitForSelector('.pv-b', { timeout: 3000 });
   const dlg = await page.evaluate(() => ({ rows: document.querySelectorAll('.pv-prev tr').length, zones: Array.from(document.querySelectorAll('.pv-zone .nm')).map((x) => x.textContent) }));
   ok('pivot: the builder opens with a suggested pivot and a live preview', dlg.rows >= 3 && dlg.zones.length >= 2, JSON.stringify(dlg));
-  await page.evaluate(() => { const s = document.querySelectorAll('[data-add]')[1]; s.value = 'Product'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.evaluate(() => { const s = document.querySelectorAll('.pv-b select[data-add]')[1]; s.value = 'Product'; s.dispatchEvent(new Event('change', { bubbles: true })); });
   const hdr = await page.evaluate(() => Array.from(document.querySelectorAll('.pv-prev tr:first-child th')).map((x) => x.textContent));
   ok('pivot: adding a column field updates the preview', hdr.length === 4 && hdr[1] === 'A', JSON.stringify(hdr));
   await page.evaluate(() => { Array.from(document.querySelectorAll('.modal-foot button')).find((b) => /Create pivot/.test(b.textContent)).click(); });

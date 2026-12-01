@@ -37,8 +37,8 @@
     const today = new Date();
     t = t.replace(/\s(today|tod)\b/i, () => { out.due = U.ymd(today); return ' '; });
     t = t.replace(/\s(tomorrow|tmr|tom)\b/i, () => { out.due = U.ymd(U.addDays(today, 1)); return ' '; });
-    t = t.replace(/\snext (mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/i, (m, d) => {
-      const idx = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(d.toLowerCase());
+    t = t.replace(/\snext (mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i, (m, d) => {
+      const idx = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(d.slice(0, 3).toLowerCase());
       const monday = U.addDays(today, 8 - (today.getDay() || 7));
       out.due = U.ymd(U.addDays(monday, (idx || 7) - 1));
       return ' ';
@@ -48,7 +48,8 @@
     t = t.replace(/\s(eom|end of (?:the )?month)\b/i, () => { out.due = U.ymd(new Date(today.getFullYear(), today.getMonth() + 1, 0)); return ' '; });
     t = t.replace(/\snext month\b/i, () => { const x = new Date(today.getFullYear(), today.getMonth() + 1, 1); x.setDate(Math.min(today.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); out.due = U.ymd(x); return ' '; });
     t = t.replace(/\s(next week)\b/i, () => { out.due = U.ymd(U.addDays(today, 7)); return ' '; });
-    t = t.replace(/\s(?:on\s)?(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/i, (m, d) => {
+    t = t.replace(/\s(?:on\s(mon|tue|wed|thu|fri|sat|sun)|(monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b/i, (m, d1, d2) => {
+      const d = (d1 || d2).slice(0, 3);
       const idx = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(d.toLowerCase());
       let diff = (idx - today.getDay() + 7) % 7 || 7;
       out.due = U.ymd(U.addDays(today, diff));

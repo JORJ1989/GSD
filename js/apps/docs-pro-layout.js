@@ -170,8 +170,9 @@ span.dp-gap { display: block; pointer-events: none; user-select: none; }
         const now = u.getBoundingClientRect().top - eTop(); const miss = cTop(toPage) - now;
         if (Math.abs(miss) > 0.75 && u.tagName !== 'TR') { const key = pathOf(u); const cur = parseFloat(getComputedStyle(u).marginTop) || 0; rules.set(key, key + ' { margin-top: ' + (cur + miss).toFixed(1) + 'px !important; }'); writeRules(); }
       };
-      let guard = 0;
+      let guard = 0; const t0 = performance.now(); /* a time budget keeps odd page sizes and zoom levels from freezing the editor */
       for (let i = 0; i < units.length && guard < 20000; i++, guard++) {
+        if ((guard & 7) === 0 && performance.now() - t0 > 1500) break;
         const u = units[i];
         /* section and page breaks */
         if (u.matches('hr.docw-sb,hr.docw-sbc')) { curSid = u.dataset.sid || curSid; if (u.matches('hr.docw-sb')) forceNext = curSid; continue; }
@@ -181,7 +182,7 @@ span.dp-gap { display: block; pointer-events: none; user-select: none; }
         else if (/page|always/.test(getComputedStyle(u).breakBefore) && i > 0 && top > cTop(page) + 1) { page = newPage(curSid); push(u, page); r = u.getBoundingClientRect(); top = r.top - eTop(); bottom = r.bottom - eTop(); }
         if (/page|always/.test(getComputedStyle(u).breakAfter)) forceNext = curSid;
         /* the block starts beyond this page (pushed earlier or after big margins) */
-        while (top >= cBottom(page) - 0.5 && top >= page.top + page.h - 0.5) page = newPage(curSid);
+        while (top >= cBottom(page) - 0.5 && top >= page.top + page.h - 0.5 && pages.length < 3000) page = newPage(curSid);
         /* footnotes referenced in this unit reserve room at the page bottom */
         const refs = Array.from(u.querySelectorAll('sup.docw-ref[data-note^="footnote"]'));
         let added = [];

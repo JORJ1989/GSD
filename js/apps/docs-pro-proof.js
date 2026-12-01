@@ -737,7 +737,7 @@
       }
       if (tmp) { const s = getSelection(); if (s.rangeCount) { interim = document.createElement('span'); interim.dataset.dpt = '1'; interim.contentEditable = 'false'; interim.style.cssText = 'color:#888;font-style:italic'; interim.textContent = ' ' + tmp; const r = s.getRangeAt(0).cloneRange(); r.collapse(false); r.insertNode(interim); } }
     };
-    rec.onerror = (e) => { if (e.error !== 'no-speech') UI.toast('Dictation: ' + e.error); };
+    rec.onerror = (e) => { if (e.error !== 'no-speech' && e.error !== 'aborted') UI.toast('Dictation: ' + e.error, { error: true }); /* permission or service failures must not restart forever */ if (/^(not-allowed|service-not-allowed|audio-capture|network|language-not-supported)$/.test(e.error)) DIC.stop(); };
     rec.onend = () => { clearInterim(); if (DIC.on) try { rec.start(); } catch (e) { DIC.stop(); } };
     try { rec.start(); } catch (e) { DIC.on = false; return DP.fail(e); }
     DP.banner('dict', '🎤 Dictating' + (local ? ' on this device' : '') + ' (' + esc(lang) + '). Say “comma”, “full stop”, “new paragraph”…', [{ label: 'Stop', primary: true, run: () => DIC.stop() }]);

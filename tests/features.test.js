@@ -110,9 +110,12 @@ const results = []; const ok = (n, c, extra = '') => { const l = (c ? 'PASS ' : 
   /* 8. Exports produce real files for each format */
   const fmts = await ev(async () => {
     const got = []; const orig = K.util.download; K.util.download = (name, b) => got.push([name, b instanceof Blob ? b.size : String(b).length]);
+    /* the Word exporter saves through a blob link, so catch those clicks too */
+    const blobs = new Map(); const cu = URL.createObjectURL; URL.createObjectURL = (b) => { const u = cu.call(URL, b); blobs.set(u, b); return u; };
+    const ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download && blobs.has(this.href)) { got.push([this.download, blobs.get(this.href).size]); return; } return ac.call(this); };
     const doc = K.db.all('docs')[0], sheet = K.db.all('sheets')[0], deck = K.db.all('decks')[0];
     await K.exp.docDocx(doc); await K.exp.docPdf(doc); await K.exp.sheetXlsx(sheet); await K.exp.deckPptx(deck);
-    K.util.download = orig; return got;
+    K.util.download = orig; URL.createObjectURL = cu; HTMLAnchorElement.prototype.click = ac; return got;
   });
   ok('export: DOCX, PDF, XLSX and PPTX produced', ['docx', 'pdf', 'xlsx', 'pptx'].every((x) => fmts.some(([n, s]) => n.endsWith('.' + x) && s > 500)), JSON.stringify(fmts));
 

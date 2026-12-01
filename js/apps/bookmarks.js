@@ -27,7 +27,7 @@
     if (st.tag === v.from) st.tag = to; UI.toast('Renamed on ' + hit.length + ' bookmarks');
   };
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
-  const normUrl = (u) => { u = String(u || '').trim(); if (!u) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return u; };
+  const normUrl = (u) => { u = String(u || '').trim(); if (!u) return ''; if (!/^([a-z][a-z0-9+.-]*:\/\/|(mailto|tel|sms|file|data|javascript):)/i.test(u)) u = 'https://' + u; return u; };
   const colorFor = (s) => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return U.colorList[h % U.colorList.length]; };
   const fields = (b) => [
     { name: 'url', label: 'URL', value: b.url, full: true, required: true, placeholder: 'https://' },
@@ -133,7 +133,7 @@
           const tags = []; let rest = line.replace(/\s#([\w-]+)/g, (_, g) => { tags.push(g.toLowerCase()); return ''; });
           const m = rest.match(/^(\S+)\s*(.*)$/); if (!m) return;
           const v = { url: m[1], title: m[2].trim(), description: '', tags: tags.concat(st.tag && st.tag !== '__fav' && !st.tag.startsWith('__') ? [st.tag] : []), favorite: st.tag === '__fav' };
-          if (!/^[a-z][a-z0-9+.-]*:/i.test(v.url) && !/^[^\s/]+\.[a-z]{2,}(?:[/:?#]|$)|^localhost(?::|\/|$)/i.test(v.url)) { bad++; return; }
+          if (!/^([a-z][a-z0-9+.-]*:\/\/|(mailto|tel|file):)/i.test(v.url) && !/^[^\s/]+\.[a-z]{2,}(?:[/:?#]|$)|^localhost(?::|\/|$)/i.test(v.url)) { bad++; return; }
           if (validate(v)) { bad++; return; }
           const c = clean(v);
           if (known(c.url)) { dup++; return; }
@@ -179,7 +179,6 @@
         ]));
       });
     },
-    onKey(e) { if (e.key === '/' && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) { const q = U.$('.view-bookmarks [data-q]'); if (q) { e.preventDefault(); q.focus(); } } },
     commands: [{ title: 'Import browser bookmarks', icon: 'upload', run: importHtml }, { title: 'Export bookmarks', icon: 'download', run: exportHtml },
       { title: 'Export bookmarks as Excel (.xlsx)', icon: 'download', run: () => K.exp.tableExport('Bookmarks', tableRows(), 'xlsx') },
       { title: 'Export bookmarks as PDF', icon: 'download', run: () => K.exp.tableExport('Bookmarks', tableRows(), 'pdf') },

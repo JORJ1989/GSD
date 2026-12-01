@@ -100,7 +100,12 @@
   /* vCard 3.0 */
   const vEsc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
   const vUn = (s) => String(s || '').replace(/\\n/gi, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\');
-  const fold = (l) => { if (l.length <= 75) return l; const out = [l.slice(0, 75)]; for (let i = 75; i < l.length; i += 74) out.push(' ' + l.slice(i, i + 74)); return out.join('\r\n'); };
+  const fold = (l) => {
+    if (l.length <= 75) return l;
+    const out = []; let i = 0, max = 75;
+    while (i < l.length) { let e = Math.min(l.length, i + max); if (e < l.length && /[\ud800-\udbff]/.test(l[e - 1])) e--; out.push((i ? ' ' : '') + l.slice(i, e)); i = e; max = 74; }
+    return out.join('\r\n');
+  };
   const toVcard = (list) => list.map((c) => {
     const parts = c.title.split(/\s+/);
     const last = parts.length > 1 ? parts.pop() : '';
