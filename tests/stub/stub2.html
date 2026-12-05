@@ -40,4 +40,5 @@ K.gx.dlg=(title,body,btns)=>{const o=document.createElement('div');o.className='
 K.apps.tasks.render=function(v){v.innerHTML='<div>tasks</div>'};K.apps.rec3.render=function(v,r){v.innerHTML='<div class="ra"><div class="ra-bar"><button data-plus>Plus</button></div><div class="ra-sum">3</div><table class="ra-table"><tbody><tr data-id="i1"><td>x</td></tr></tbody></table></div>'};
 K.db.store.crec3={a:{id:'a',name:'Alpha',status:'New',due:'2026-11-02',updated:1},b:{id:'b',name:'Beta',status:'Done',due:'2026-10-05'},c:{id:'c',name:'Gamma',status:'New'}};
 K.rec.defs.rec3.date='due';K.rec.defs.rec3.fields=[{k:'name',label:'Name'},{k:'status',label:'Status',options:['New','Done']},{k:'due',label:'Due'}];K.rec.defs.rec3.api.items=()=>K.db.all('crec3');
-</script><script src="../../js/apps/views-templates.js"></script></body></html>
+</script><script src="../../js/apps/views-templates.js"></script><div id="lastUpdateStamp" style="position:fixed;right:6px;bottom:4px;font-size:8pt;line-height:1.2;color:#777;background:transparent;border-radius:0;z-index:2147483647;pointer-events:none;user-select:none;margin:0;padding:0">Last updated: 2026-12-04 20:38 EST</div>
+</body></html>
